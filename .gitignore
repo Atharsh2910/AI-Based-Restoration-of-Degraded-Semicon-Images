@@ -87,7 +87,6 @@ wandb/
 mlruns/
 lightning_logs/
 tensorboard/
-output/
 results/
 
 # Environment variables and secrets
