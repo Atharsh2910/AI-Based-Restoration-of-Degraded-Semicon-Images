@@ -1,4 +1,4 @@
-# KLA Image Restoration -- NoisyLR -> 2x Restored
+# KLA Image Restoration -- NoisyLR -> 2x Restored -- RessurectAI
 
 Hierarchical NAFNet U-Net + Restormer-style bottleneck transformer + unrolled
 data-consistency refinement. Takes a noisy, low-resolution grayscale `.npy`
@@ -7,7 +7,7 @@ image and outputs a denoised image at **2x the input resolution**.
 ## Repository layout
 
 ```
-team_name/
+faultybytes/
 ├── run.py                 # standalone inference: python run.py <input-dir> <output-dir>
 ├── train.py                # trains the model from scratch
 ├── requirements.txt
