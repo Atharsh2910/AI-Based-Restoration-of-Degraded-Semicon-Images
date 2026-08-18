@@ -23,11 +23,18 @@ team_name/
 ## Setup
 
 ```bash
+# Clone the repo
+git clone https://github.com/Faulty-Bytes/ResurrectAI.git
+
+# Pull the model weights through Git LFS
+cd ResurrectAI
+git lfs pull
+
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 
-# Install PyTorch matching your CUDA version first, e.g. for CUDA 12.9:
-pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu129
+# Install PyTorch matching your CUDA version first, e.g. for CUDA 13.2:
+pip install torch==2.13.0 --index-url https://download.pytorch.org/whl/cu132
 # (CPU-only: pip install torch==2.13.0)
 
 pip install -r requirements.txt
