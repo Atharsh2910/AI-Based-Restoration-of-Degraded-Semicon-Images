@@ -1,0 +1,104 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+s```gitignore
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+conda-env/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints
+*/.ipynb_checkpoints/*
+
+# PyTorch checkpoints, weights, and exported models
+*.pt
+*.pth
+*.pwf
+*.bin
+*.onnx
+*.safetensors
+*.ckpt
+checkpoints/
+saved_models/
+model_weights/
+
+!best.pt
+
+# Datasets and raw data (store locally, not in Git)
+data/
+datasets/
+raw_data/
+processed_data/
+*.tar.gz
+*.zip
+*.h5
+*.hdf5
+*.parquet
+
+# Experiment tracking, logging, and outputs
+runs/
+logs/
+wandb/
+mlruns/
+lightning_logs/
+tensorboard/
+output/
+results/
+
+# Environment variables and secrets
+.env
+.env.*
+secrets.json
+
+# IDEs and OS metadata
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
