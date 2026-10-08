@@ -252,30 +252,6 @@ This dual-channel input provides both raw detail and smoothed structure, helping
 
 ---
 
-## Performance & Optimization
-
-### Memory Usage
-
-**During Inference:**
-- Tiled inference (default 256×256 tiles with 32-pixel overlap) keeps GPU memory bounded
-- For very large images (e.g., 4K), adjust `TILE_SIZE` in `model_config.json`
-
-**During Training:**
-- `--batch-size` controls per-batch memory (default 8)
-- `--no-grad-checkpoint` trades GPU memory for speed (default is checkpoint-enabled)
-- Lower batch size if you hit OOM during training
-
-### Inference Speed
-
-Approximate timings on NVIDIA GPU:
-- **Without TTA/IBP**: ~10–50 ms per 256×256 tile
-- **With TTA**: ~8x slower (80–400 ms)
-- **With IBP**: ~10–20 ms per iteration × 10 iterations
-
-Exact timings depend on GPU, image size, and tile overlap.
-
----
-
 ## Configuration (model_config.json)
 
 Auto-generated after training. Key parameters:
@@ -295,54 +271,6 @@ Auto-generated after training. Key parameters:
 }
 ```
 
-You can manually edit these (except `IN_CH`, `OUT_CH`) to control inference behavior without retraining.
-
----
-
-## Troubleshooting
-
-### Model Weights Not Found
-
-**Error**: `FileNotFoundError: Model weights not found at models/best.pt`
-
-**Solution**:
-- Train the model first: `python train.py --data-dir /path/to/data --output-dir ./models --epochs 80`
-- Or place a compatible checkpoint at `models/best.pt` with a matching `models/model_config.json`
-
-### CUDA Out of Memory (Training)
-
-**Error**: `RuntimeError: CUDA out of memory`
-
-**Solutions**:
-- Lower `--batch-size` (e.g., `--batch-size 4`)
-- Disable gradient checkpointing: `--no-grad-checkpoint` (trades speed for memory)
-- Reduce `--num-workers` or set to 0 (reduces data pipeline parallelism)
-
-### CUDA Out of Memory (Inference)
-
-**Error**: `RuntimeError: CUDA out of memory` during `run.py`
-
-**Solutions**:
-- Lower `TILE_SIZE` in `models/model_config.json` (default 256; try 128 or 64)
-- Disable TTA in `model_config.json`: set `"USE_TTA": false`
-- Run on CPU instead (slower but unbounded memory)
-
-### No `.npy` Files Found
-
-**Error**: `No .npy files found in <input-dir>`
-
-**Check**:
-- Input directory path is correct and readable
-- Files have `.npy` extension (case-sensitive on Linux)
-- Array shape is `(H, W)` or `(H, W, 1)` (script will handle both)
-
-### Poor Restoration Quality
-
-**Possible causes**:
-- Model was trained on different data distribution or resolution range
-- Input images are very far from training distribution
-- TTA/IBP not enabled (check `model_config.json`)
-- Try enabling both: `"USE_TTA": true, "USE_IBP_REFINE": true`
 
 ---
 
@@ -355,33 +283,3 @@ See `requirements.txt`. Key packages:
 - **pillow** — Image I/O
 - **scikit-image** — Additional image utilities
 - **(optional) lpips** — Perceptual loss during training
-
----
-
-## Performance Notes
-
-- **Fully offline**: No internet access needed at runtime
-- **GPU acceleration**: Strongly recommended; CPU inference is ~10–50× slower
-- **Large image handling**: Tiled inference keeps memory use bounded regardless of input size
-- **Deterministic**: Seeded for reproducibility; use `--seed` flag during training
-
----
-
-## Citation & Credits
-
-This model was developed for the KLA Hackathon. Built on concepts from:
-- **NAFNet** (Chu et al., 2022) — Efficient restoration network
-- **Restormer** (Wang et al., 2022) — Transformer bottleneck
-- **Data-consistency refinement** — Unrolled optimization principles
-
----
-
-## License
-
-[Add license info here, if applicable]
-
----
-
-## Support & Issues
-
-For questions, bugs, or feature requests, please open an issue on GitHub or contact the development team.
