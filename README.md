@@ -1,36 +1,17 @@
-# KLA Image Restoration
+# AI-Based Restoration of Degraded Images for Semiconductor Inspection
 
-In semiconductor manufacturing, microscopic inspec-
-tion images are used to measure and verify chip quality at every
-stage of production. These images must be extremely sharp and
-clean because a single pixel of noise or a small loss of detail can
-hide a defect that causes a chip to fail.
-In practice, inspection images are often degraded by two types
-of signal loss:
-Speckle Noise — random pixel-level noise that can actually
-push pixel values beyond the true image range, meaning some
-pixels appear brighter or darker than they actually are in reality.
-Spatial Resolution Reduction — the image has been ‘shrunk’
-(downsampled), losing fine detail. A 512×512 pixel ground truth
-image becomes a blurry 256×256 pixel image, or a 256×256
-becomes 128×128.
-Through this project, we are proposing a methodology to tackle
-the noise in the image, upsample and restore the degraded image,
-tackling the bottleneck of image processing speed vs restoration
-quality. We propose a hybrid pipeline combining NAFNET and
-Restormer, with Multi-DConv Head Attention and Gated Feed
-Forward Networks. Our proposed Attention Guided NAFNET
-Model, surpasses the performance of ResNet-50 with attention
-and NAFNET models.
-Our dataset consists of 3,200 training pairs stratified into 4
-clusters and 400 test images. Trained on 8.52M parameters, Our
-proposed architecture achieved a maximum PSNR of 33.59db,
-0.7884 SSIM, 0.2465 LPIPS and a 0.738 edge preservation ratio
-with a per image processing time of 23ms, on Kaggle T4 GPU.
-Through our results, we suggest that cross-channel attention
-with gated feed forward networks, provide a good restoration,
-with a trade off between Compute power and restoration quality
-for real time image restorations.
+In semiconductor manufacturing, microscopic inspection images are used to measure and verify chip quality at every stage of production. These images must be extremely sharp and clean because a single pixel of noise or a small loss of detail can hide a defect that causes a chip to fail.
+
+In practice, inspection images are often degraded by two types of signal loss:
+
+- **Speckle Noise** — Random pixel-level noise that can actually push pixel values beyond the true image range, meaning some pixels appear brighter or darker than they actually are in reality.
+- **Spatial Resolution Reduction** — The image has been "shrunk" (downsampled), losing fine detail. A $512 \times 512$ pixel ground truth image becomes a blurry $256 \times 256$ pixel image, or a $256 \times 256$ becomes $128 \times 128$.
+
+Through this project, we are proposing a methodology to tackle the noise in the image, upsample and restore the degraded image, tackling the bottleneck of image processing speed vs restoration quality. We propose a hybrid pipeline combining NAFNet and Restormer, with Multi-DConv Head Attention and Gated Feed-Forward Networks. Our proposed Attention-Guided NAFNet model surpasses the performance of ResNet-50 with attention and standard NAFNet models.
+
+Our dataset consists of 3,200 training pairs stratified into 4 clusters and 400 test images. Trained on 8.52M parameters, our proposed architecture achieved a maximum PSNR of $33.59\text{ dB}$, $0.7884$ SSIM, $0.2465$ LPIPS, and a $0.738$ edge preservation ratio with a per-image processing time of $23\text{ ms}$ on a Kaggle T4 GPU.
+
+Through our results, we suggest that cross-channel attention with gated feed-forward networks provides a good restoration, establishing an effective tradeoff between compute power and restoration quality for real-time image restorations.
 
 ## Quick Start
 
