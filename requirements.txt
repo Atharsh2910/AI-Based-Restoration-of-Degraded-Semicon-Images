@@ -19,7 +19,7 @@ scipy==1.18.0
 setuptools==78.1.0
 sympy==1.14.0
 threadpoolctl==3.6.0
-torch==2.13.0+cu132
-torchvision==0.28.0+cu132
+torch==2.13.0
+torchvision==0.28.0
 tqdm==4.70.0
 typing-extensions==4.16.0
