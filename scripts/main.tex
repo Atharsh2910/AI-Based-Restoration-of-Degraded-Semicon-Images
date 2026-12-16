@@ -17,7 +17,7 @@
     Student IDs: 24110049/24011101008, 24110100/24011101043, 24110001/24011101050\\
     Emails: atharsh24110049@snuchennai.edu.in, johanemmanuel24110100@snuchennai.edu.in, kamlesh24110001@snuchennai.edu.in}}
     \maketitle
-    \normalfont
+    \normalfont/
 
     \begin{abstract}
     Semiconductor manufacturing requires microscopic inspection images to remain sharp and reliable because defects can remain hidden when fine edges or high-frequency details are lost.
@@ -39,7 +39,7 @@
     The final Optuna-selected architecture contains 16.99~M parameters and is evaluated with 4-fold flip test-time augmentation.
     It achieves 29.07~dB PSNR, 0.7920 SSIM, 0.2522 LPIPS, an edge-preservation ratio of 0.750, and 24.8~ms per-image restoration latency on a Tesla T4 GPU.
     The project is intended to deliver an accurate, edge-preserving, and practical inline restoration method that improves semiconductor inspection images before defect analysis while maintaining a useful tradeoff between compute cost and restoration quality.
-    \end{abstract>
+    \end{abstract}
 
     \vspace{1mm}
     \noindent\textbf{Code repository:} \url{https://github.com/Faulty-Bytes/faultybytes-KLA_Hackathon}
@@ -315,12 +315,11 @@
     \begin{enumerate}
         \item \textbf{Channel vs. Spatial Attention:} On ResNet-50, Channel Attention yielded a larger quantitative boost (+0.03~dB PSNR, +0.0012 SSIM) over the baseline than Spatial Attention(+0.02~dB PSNR). In single-channel grayscale images, channel attention re-weights distinct multi-scale feature filters that isolate high-frequency speckle from low-frequency silicon substrate.
         \item \textbf{Gradient Explosion in Spatial Self-Attention:} Placing standard Multi-Head Self-Attention directly within the decoder caused vanishing gradients leading to instability in training the model. For Image-Net, training stalled at epoch 12 due to complete divergence. This is caused due to softmax attention weights multiplied with high magnitude specle noises, leading to Gradient explosion.\\ Our proposed, architecture resolves this issue by computing attention across channel dimensions (MDTA), preventing spatial unboundedness.
-        \item \textbf{Latency Scaling at Larger Dimensions:} When scaling inference resolution from $128\to256$ to $256\to512$, standard self-attention latency increased abruptly, ResNet-50 increased from 20.3~ms to 80.5~ms, and U-Net A5 surged to 155.6~ms, leading to higher inference time which violates the problem statement.\\
-        On the other hand, our proposed architecture scales linearly with pixel count.
+        \item \textbf{Latency Scaling at Larger Dimensions:} When scaling inference resolution from $128\to256$ to $256\to512$, standard self-attention latency increased abruptly, ResNet-50 increased from 20.3~ms to 80.5~ms, and U-Net A5 surged to 155.6~ms, leading to higher inference time. On the other hand, our proposed architecture scales linearly with pixel count.
     \end{enumerate}
 
-        \subsection{\textbf{NAFRestormer Configuration Ablation}}
-        Table~\ref{tab:naf_ablation} compares the configuration ablations with the proposed 60-epoch model. The short ablations use a fixed $64$-pixel patch schedule and share the same seed; therefore, small differences should be treated cautiously. Removing MDTA or reducing the channel width lowers PSNR. The proposed-model row reports the full 60-epoch result, so it is a reference rather than a directly matched short-run comparison. The table reports TTA PSNR separately; SSIM, LPIPS, and edge values for A0--A6 are without TTA, while the proposed-model metrics are the reported 4-flip TTA values.
+        \subsection{\textbf{NAFRestormer Ablation Configuration}}
+        Table~\ref{tab:naf_ablation} compares the configuration ablations with the proposed 60-epoch model. The short ablations use a fixed $64$-pixel patch schedule and share the same seed; therefore, small differences should be treated cautiously. Removing MDTA or reducing the channel width lowers PSNR. The table reports TTA PSNR separately; SSIM, LPIPS, and edge values for A0--A6 are without TTA, while the proposed-model metrics are the reported 4-flip TTA values.
 
         \begin{table*}[t]
         \centering
@@ -342,12 +341,12 @@
         \textbf{Original NAFRestormer (60 epochs)} & 8.52~M & -- & 28.73 & 0.7884 & 0.2465 & 0.738 & 22.6 \\
         \textbf{Autotuned NAFRestormer (60 epochs)} & \textbf{16.99~M} & -- & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
         \bottomrule
-        \end{tabular}%
+        \end{tabular}
         }
         \end{table*}
 
         \subsection{\textbf{Automated Hyperparameter Tuning}}
-        The Optuna tuning report evaluated 24 search-trial slots, with 10 trials completing and 10 being pruned. Stage 2 retrained the top candidates for 20 epochs and selected Trial 7 as the winner. Table~\ref{tab:autotune_final} summarizes the final 60-epoch, 4-flip-TTA comparison against the original configuration. The tuned configuration improves PSNR by 0.34~dB, SSIM by 0.0036, and edge ratio by 0.012, while LPIPS increases by 0.0057 (worse, since lower is better). It uses 16.99~M parameters and has 24.8~ms latency for $128\rightarrow256$ restoration.
+        The Optuna tuning report evaluated 24 search-trial slots, with 10 trials completing and 10 being pruned. Stage 2 retrained the top candidates for 20 epochs and selected Trial 7 as the winner. Table~\ref{tab:autotune_final} summarizes the final 60-epoch, 4-flip-TTA comparison against the original configuration. The tuned configuration improves PSNR by 0.34~dB, SSIM by 0.0036, and edge ratio by 0.012, while LPIPS increases by 0.0057. It uses 16.99~M parameters and has 24.8~ms latency for $128\rightarrow256$ restoration.
 
         \begin{table*}[t]
         \centering
@@ -418,12 +417,11 @@
     \end{itemize}
 
     \subsection{\textbf{Discussion and Limitations}}
-    \noindent\textbf{Parameter and Computational Efficiency:} The 49.35~M-parameter ResNet-50 combined-attention model achieves 27.89~dB PSNR and depends on pre-trained ImageNet weights. The original NAFRestormer provides a smaller 8.52~M-parameter baseline at 28.73~dB, whereas the final autotuned NAFRestormer uses 16.99~M parameters and reaches 29.07~dB.\\
+    \textbf{Parameter and Computational Efficiency:} The 49.35~M-parameter ResNet-50 combined-attention model achieves 27.89~dB PSNR and depends on pre-trained ImageNet weights. The original NAFRestormer provides a smaller 8.52~M-parameter baseline at 28.73~dB, whereas the autotuned NAFRestormer uses 16.99~M parameters and reaches 29.07~dB.\\
 
-    \noindent\textbf{Inference Throughput:} The original NAFRestormer processes a $128\times128$ image in 22.6~ms, while the final autotuned model requires 24.8~ms for $128\rightarrow256$ restoration on a Kaggle Tesla T4 GPU. The four-flip TTA evaluation remains suitable for accuracy-focused deployment.\\
+    \textbf{Inference Throughput:} The original NAFRestormer processes a $128\times128$ image in 22.6~ms, while the autotuned model requires 24.8~ms for the same restoration on a Tesla T4 GPU. The four-flip TTA evaluation remains suitable for accuracy-focused deployment.
 
-
-    \noindent\textbf{Identified Limitations:}
+    \textbf{Identified Limitations:}
     \begin{enumerate}
         \item \textbf{Inability to handle extreme outliers:} As observed in Cluster 2, an extreme anomalous defects can lead to network under-performance.
         \item \textbf{Grayscale Restriction:} The architecture is currently optimized for single-channel images. Deploying on multi-wavelength spectroscopic inspection tools will require expanding input channel projections.
@@ -431,7 +429,7 @@
 
     \section{\textbf{Conclusion and Future Work}}
     \label{sec:conclusion}
-    We built an efficient deep learning restoration pipeline that addresses the quality-compute tradeoff for semiconductor inspection images affected by compound speckle noise and resolution loss. The proposed NAFRestormer combines Nonlinear Activation-Free blocks with global transposed attention. The final Optuna-selected configuration reaches 29.07~dB PSNR, 0.7920 SSIM, 0.2522 LPIPS, and a 0.750 edge-retention ratio with 16.99~M parameters. 
+    We built a  deep learning restoration pipeline that addresses the quality-compute tradeoff for semiconductor inspection images affected by compound speckle noise and resolution loss. The proposed NAFRestormer combines Nonlinear Activation-Free blocks with global transposed attention. The final Optuna-selected configuration reaches 29.07~dB PSNR, 0.7920 SSIM, 0.2522 LPIPS, and a 0.750 edge-retention ratio with 16.99~M parameters. 
     Future enhancement to our model will include \begin{enumerate}
         \item Developing an edge engine that enables real-time image quality restoration in semiconductor fabrication units by \textbf{direct integration of our proposed architecture} with downstream automated defect classification networks. 
         \item \textbf{INT8 quantization} and \textbf{TensorRT compilation} to reduce single-image latency, enhancing efficient real-time image restoration.
@@ -442,23 +440,23 @@
 
     \bibitem{chen2022simple}
     L. Chen, X. Chu, X. Zhang, and J. Sun, ``Simple baselines for image restoration,''
-    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022, pp. 17--33.
+    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022
 
     \bibitem{zamir2022restormer}
     S. W. Zamir, A. Arora, S. Khan, M. Hayat, F. S. Khan, and M.-H. Yang, ``Restormer: Efficient transformer for high-resolution image restoration,''
-    in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 5728--5739.
+    in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022
 
     \bibitem{zhang2018image}
     Y. Zhang, K. Li, K. Li, L. Wang, B. Zhong, and Y. Fu, ``Image super-resolution using very deep residual channel attention networks,''
-    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp. 286--301.
+    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
 
     \bibitem{woo2018cbam}
     S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,''
-    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp. 3--19.
+    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
 
     \bibitem{ronneberger2015u}
     O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,''
-    in \emph{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2015, pp. 234--241.
+    in \emph{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2015
 
     \bibitem{sampledataset}
     KLA Corporation, ``Semiconductor inspection image restoration and super-resolution dataset,''
