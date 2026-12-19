@@ -14,40 +14,17 @@
     \author{\IEEEauthorblockN{Atharsh S U, Johan Emmanuel S, Kamlesh T J}
     \IEEEauthorblockA{Department of Computer Science and Engineering\\
     Shiv Nadar University Chennai, India\\
-    Student IDs: 24110049/24011101008, 24110100/24011101043, 24110001/24011101050\\
     Emails: atharsh24110049@snuchennai.edu.in, johanemmanuel24110100@snuchennai.edu.in, kamlesh24110001@snuchennai.edu.in}}
     \maketitle
-    \normalfont/
+    \normalfont
 
     \begin{abstract}
-    Semiconductor manufacturing requires microscopic inspection images to remain sharp and reliable because defects can remain hidden when fine edges or high-frequency details are lost.
-    High-quality wafer inspection supports defect detection at critical production stages, while supporting the end goal of consistent device quality and reduced wafer rejection.
-
-    Inspection images in this work are degraded by high-amplitude speckle noise and $2\times$ spatial resolution reduction, which can conceal line-edge roughness, pattern bridges, and other critical dimensional defects.
-    Speckle noise may push pixel intensities outside the nominal range, while downsampling a $256\times256$ image to $128\times128$ removes important edge and pattern detail.
-
-    Existing restoration approaches commonly separate denoising and super-resolution or use classical Gaussian and bilateral filters, but these methods can blur device boundaries and suppress useful structural information.
-    Deep residual, channel-attention, U-Net, NAFNet, and Restormer models provide stronger alternatives, while spatial self-attention can become unstable and costly on noisy semiconductor images.
-
-    This work proposes NAFRestormer, an end-to-end joint denoising and $2\times$ super-resolution network that combines lightweight NAF blocks with Restormer-style MDTA attention and a GDFN bottleneck.
-    The encoder-decoder uses skip connections and a bicubic residual pathway, while the MDTA-Upsample head applies PixelShuffle and attention-guided refinement to reconstruct $256\times256$ images from $128\times128$ inputs.
-    Training uses Charbonnier, SSIM, Sobel edge, and FFT losses, together with a progressive edge-frequency weighting schedule.
-
-    The study uses the KLA semiconductor benchmark with 3,200 paired training images and 400 held-out test images.
-    The training pairs are partitioned into four structural clusters using intensity, variance, Sobel edge energy, and FFT high-frequency features to preserve pattern diversity.
-    An $85\%/15\%$ cluster-stratified split produces 2,720 training pairs and 480 validation pairs without mixing wafer patterns across the split.
-    The final Optuna-selected architecture contains 16.99~M parameters and is evaluated with 4-fold flip test-time augmentation.
-    It achieves 29.07~dB PSNR, 0.7920 SSIM, 0.2522 LPIPS, an edge-preservation ratio of 0.750, and 24.8~ms per-image restoration latency on a Tesla T4 GPU.
-    The project is intended to deliver an accurate, edge-preserving, and practical inline restoration method that improves semiconductor inspection images before defect analysis while maintaining a useful tradeoff between compute cost and restoration quality.
+    Semiconductor manufacturing requires high-quality microscopic inspection images for reliable defect detection, as the loss of fine edges and high-frequency details can conceal critical dimensional defects. High-amplitude speckle noise and spatial resolution reduction further degrade inspection images, affecting the visibility of line-edge roughness, pattern bridges, and other structural defects. Existing restoration approaches commonly treat denoising and super-resolution as separate tasks, which can suppress useful structural information. To address these limitations, this work proposes NAFRestormer, an end-to-end framework for joint denoising and $2\times$ super-resolution of semiconductor inspection images. The proposed framework combines lightweight NAF blocks with multi-Dconv head transposed attention (MDTA) and a gated-Dconv feed-forward network (GDFN) within an encoder-decoder architecture. An attention-guided upsampling head, together with skip connections and a bicubic residual pathway, reconstructs high-resolution images while preserving fine structural details. Furthermore, a composite objective function incorporating Charbonnier, SSIM, Sobel edge, and FFT losses, together with a progressive edge-frequency weighting strategy, is employed to enhance spatial and frequency-domain reconstruction. The proposed framework is evaluated on the KLA semiconductor benchmark comprising 3,200 training and 400 held-out testing image pairs, with a cluster-stratified training-validation partition to preserve structural diversity. Experimental results demonstrate that NAFRestormer achieves a PSNR of 29.07~dB, SSIM of 0.7920, LPIPS of 0.2522, and an edge-preservation ratio of 0.750, with a per-image restoration latency of 24.8~ms on a Tesla T4 GPU. These results demonstrate the potential of the proposed framework for accurate and edge-preserving semiconductor image restoration while maintaining a practical trade-off between computational efficiency and restoration quality. The source code is available at \url{https://github.com/Faulty-Bytes/faultybytes-KLA_Hackathon}.
     \end{abstract}
 
-    \vspace{1mm}
-    \noindent\textbf{Code repository:} \url{https://github.com/Faulty-Bytes/faultybytes-KLA_Hackathon}
-
-    \vspace{1mm}
-
     \begin{IEEEkeywords}
-    Image restoration, super-resolution, speckle noise, NAFNet, Restormer, attention mechanism, PSNR, SSIM, LPIPS.
+    Semiconductor inspection, image restoration, speckle noise, 
+    super-resolution, NAFNet, Restormer, edge preservation.
     \end{IEEEkeywords}
 
     \section{\textbf{Introduction}}
@@ -395,12 +372,12 @@
     \label{fig:comparison}
     \end{figure}
 
-    \begin{figure*}[!t]
+    \begin{figure}[!t]
     \centering
     \includegraphics[width=\textwidth]{output.png}
-    \caption{Evaluation Metrics of Proposed Architecture.}
+    \caption{Evaluation Metrics of Proposed Architecture}
     \label{fig:output}
-    \end{figure*}
+    \end{figure}
 
     \begin{figure}[!t]
     \centering
