@@ -1,444 +1,440 @@
-    \documentclass[conference]{IEEEtran}
-    \usepackage[T1]{fontenc}
-    \usepackage{cite}
-    \usepackage{amsmath,amssymb}
-    \usepackage{graphicx}
-    \usepackage{booktabs}
-    \usepackage{url}
-    \usepackage[hidelinks]{hyperref}
-    \usepackage{xcolor}
-    \usepackage{microtype}
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
 
-    \begin{document}
-    \title{AI-Based Restoration of Degraded Images for Semiconductor Inspection}
-    \author{\IEEEauthorblockN{Atharsh S U, Johan Emmanuel S, Kamlesh T J}
-    \IEEEauthorblockA{Department of Computer Science and Engineering\\
-    Shiv Nadar University Chennai, India\\
-    Emails: atharsh24110049@snuchennai.edu.in, johanemmanuel24110100@snuchennai.edu.in, kamlesh24110001@snuchennai.edu.in}}
-    \maketitle
-    \normalfont
+\begin{document}
+\title{AI-Based Restoration of Degraded Images for Semiconductor Inspection}
+\author{\IEEEauthorblockN{Atharsh S U, Johan Emmanuel S, Kamlesh T J}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+Shiv Nadar University Chennai, India\\
+Emails: atharsh24110049@snuchennai.edu.in, johanemmanuel24110100@snuchennai.edu.in, kamlesh24110001@snuchennai.edu.in}}
+\maketitle
+\normalfont
 
-    \begin{abstract}
-    Semiconductor manufacturing requires high-quality microscopic inspection images for reliable defect detection, as the loss of fine edges and high-frequency details can conceal critical dimensional defects. High-amplitude speckle noise and spatial resolution reduction further degrade inspection images, affecting the visibility of line-edge roughness, pattern bridges, and other structural defects. Existing restoration approaches commonly treat denoising and super-resolution as separate tasks, which can suppress useful structural information. To address these limitations, this work proposes NAFRestormer, an end-to-end framework for joint denoising and $2\times$ super-resolution of semiconductor inspection images. The proposed framework combines lightweight NAF blocks with multi-Dconv head transposed attention (MDTA) and a gated-Dconv feed-forward network (GDFN) within an encoder-decoder architecture. An attention-guided upsampling head, together with skip connections and a bicubic residual pathway, reconstructs high-resolution images while preserving fine structural details. Furthermore, a composite objective function incorporating Charbonnier, SSIM, Sobel edge, and FFT losses, together with a progressive edge-frequency weighting strategy, is employed to enhance spatial and frequency-domain reconstruction. The proposed framework is evaluated on the KLA semiconductor benchmark comprising 3,200 training and 400 held-out testing image pairs, with a cluster-stratified training-validation partition to preserve structural diversity. Experimental results demonstrate that NAFRestormer achieves a PSNR of 29.07~dB, SSIM of 0.7920, LPIPS of 0.2522, and an edge-preservation ratio of 0.750, with a per-image restoration latency of 24.8~ms on a Tesla T4 GPU. These results demonstrate the potential of the proposed framework for accurate and edge-preserving semiconductor image restoration while maintaining a practical trade-off between computational efficiency and restoration quality. The source code is available at \url{https://github.com/Faulty-Bytes/faultybytes-KLA_Hackathon}.
-    \end{abstract}
+\begin{abstract}
+Semiconductor manufacturing requires high-quality microscopic inspection images for reliable defect detection, as the loss of fine edges and high-frequency details can conceal critical dimensional defects. High-amplitude speckle noise and spatial resolution reduction further degrade inspection images, affecting the visibility of line-edge roughness, pattern bridges, and other structural defects. Existing restoration approaches commonly treat denoising and super-resolution as separate tasks, which can suppress useful structural information. To address these limitations, this work proposes NAFRestormer, an end-to-end framework for joint denoising and $2\times$ super-resolution of semiconductor inspection images. The proposed framework combines lightweight NAF blocks with multi-Dconv head transposed attention (MDTA) and a gated-Dconv feed-forward network (GDFN) within an encoder-decoder architecture. An attention-guided upsampling head, together with skip connections and a bicubic residual pathway, reconstructs high-resolution images while preserving fine structural details. Furthermore, a composite objective function incorporating Charbonnier, SSIM, Sobel edge, and FFT losses, together with a progressive edge-frequency weighting strategy, is employed to enhance spatial and frequency-domain reconstruction. The proposed framework is evaluated on the KLA semiconductor benchmark comprising 3,200 training and 400 held-out testing image pairs, with a cluster-stratified training-validation partition to preserve structural diversity. Experimental results demonstrate that NAFRestormer achieves a PSNR of 29.07~dB, SSIM of 0.7920, LPIPS of 0.2522, and an edge-preservation ratio of 0.750, with a per-image restoration latency of 24.8~ms on a Tesla T4 GPU. These results demonstrate the potential of the proposed framework for accurate and edge-preserving semiconductor image restoration while maintaining a practical trade-off between computational efficiency and restoration quality. The source code is available at \url{https://github.com/Faulty-Bytes/faultybytes-KLA_Hackathon}.
+\end{abstract}
 
-    \begin{IEEEkeywords}
-    Semiconductor inspection, image restoration, speckle noise, 
-    super-resolution, NAFNet, Restormer, edge preservation.
-    \end{IEEEkeywords}
+\begin{IEEEkeywords}
+Semiconductor inspection, image restoration, speckle noise, 
+super-resolution, NAFNet, Restormer, edge preservation.
+\end{IEEEkeywords}
 
-    \section{\textbf{Introduction}}
-    \IEEEPARstart{I}{n} modern semiconductor fabrication facilities, automated optical and electron-beam inspection tools operate at critical production stages to find line-edge roughness, pattern bridges, and micron-level defects on silicon wafers. Inspection quality is therefore central to semiconductor manufacturing, where edge sharpness and a high signal-to-noise ratio help defect-classification processes identify faults before wafers are scrapped or devices fail.
+\section{\textbf{Introduction}}
+\IEEEPARstart{G}{lobal} semiconductor sales reached USD 795.6 billion in 2025, up 26.2\% from 2024, and are projected to approach USD 1 trillion in 2026 \cite{wsts2026}. Sustaining this output depends on inline optical and electron-beam inspection, which now makes up roughly two-thirds of the wafer vision-inspection market \cite{mordor2026}. These tools detect line-edge roughness, pattern bridges, and micron-level defects, and their reliability hinges on edge sharpness and signal-to-noise ratio. As features shrink to a few nanometers, restoring degraded images before defect analysis becomes essential to catching faults before wafers are scrapped.
 
-    \textbf{Market analysis:} The demand for reliable inspection is increasing with wafer production because smaller process-node features require clean images of only a few nanometers across. Inspection systems must process degraded images while maintaining sufficient edge and pattern detail, making restoration an important stage in the semiconductor inspection workflow.
+Restoration is hard because inline inspection must balance throughput, accuracy, and speed. Fast acquisition downsamples images and adds noise, and classical filtering can erase useful edges or pass corrupted inputs downstream. Two degradations dominate. Speckle and detector noise push intensities outside $[0.0,1.0]$: the KLA training inputs span $-0.220$ to $2.158$, with $2.81\%$ of pixels out of range, so clamping discards sensor signal. Meanwhile, $2\times$ downsampling removes high-frequency critical-dimension detail that interpolation cannot recover, and separate denoising and super-resolution stages preserve it poorly. Deep residual models have advanced both tasks, but compound degradation remains difficult for networks that meet out-of-range speckle. NAFNet simplifies restoration through channel attention and gating \cite{chen2022simple}, and Restormer achieves linear-complexity cross-channel attention with MDTA and GDFN \cite{zamir2022restormer}. U-Net-style encoder--decoder backbones supply the multi-scale structure most restoration networks build on \cite{ronneberger2015u}, while CBAM shows how channel and spatial attention can be combined to refine features \cite{woo2018cbam}. Spatial self-attention, however, scales quadratically and becomes unstable under high-magnitude noise. We therefore solve both degradations jointly with NAFRestormer, an end-to-end network mapping degraded $128\times128$ inputs to clean $256\times256$ outputs within inline speed limits. It combines NAF blocks for local restoration with MDTA and GDFN for global structure, and reconstructs through an MDTA-guided PixelShuffle head. We evaluate on the KLA benchmark of 3{,}200 training pairs (2{,}720 train, 480 validation, drawn from four structural clusters) and 400 unlabeled test images, comparing against attention ablations on ResNet-50 and U-Net backbones and against the unrolled UNAFNet-Unroll.
 
-    \textbf{Market analysis to motivation:} Inline inspection must balance wafer throughput, restoration accuracy, and processing speed. Throughput-oriented acquisition can downsample images and introduce measurement noise, while classical filtering or direct defect analysis can remove useful edges or propagate corrupted inputs. This tradeoff motivates a deep restoration method that performs denoising and $2\times$ super-resolution together before downstream inspection.
+\noindent\textbf{Key Contributions:}
+\begin{enumerate}
+\item An end-to-end Optuna-tuned NAFRestormer for compound semiconductor degradations, combining NAFNet efficiency with Restormer-style cross-channel attention and achieving 29.07~dB PSNR and 0.7920 SSIM.
+\item A cluster-stratified evaluation using $K$-Means ($K=4$) that measures domain shift across wafer topologies and out-of-distribution generalization.
+\item An attention ablation on two backbones showing the stability and efficiency advantages of transposed channel attention over spatial self-attention on noisy images.
+\end{enumerate}
 
-    In real-world wafer acquisition, the image restoration problem contains two main degradations.
+\section{\textbf{Related Works}}
+\label{sec:related}
+\subsection{\textbf{Deep Learning for Image Denoising and Super-Resolution}}
+Super-resolution and image denoising have mostly been considered as separate inverse problems. \cite{zhang2018image} Zhang et al. proposed deep mapping from bicubic-interpolated inputs to high-resolution targets, and later work added deep residual learning (VDSR, EDSR) and residual channel attention (RCAN). Denoising networks followed a similar path from DnCNN to multi-stage designs such as MPRNet. Tackling both the problems is challenging as standard super-resolution networks works well for clean, bicubically downsampled inputs and underperforms when they meet out-of-range speckle noise.
 
-    \subsubsection{\textbf{Speckle and Detector Noise}}
-    High-amplitude speckle and detector noise may produce pixel intensities outside $[0.0,1.0]$. The empirical KLA training pairs contain input intensities between $-0.220$ and $2.158$, with $2.81\%$ of pixels outside $[0.0,1.0]$. Conventional clamping and smoothing are unsuitable for preserving the complete sensor signal.
+\subsection{\textbf{Nonlinear Activation-Free Networks (NAFNet)}}
+Non-linear activation functions (e.g., ReLU, GELU) and heavy attention mechanisms often require higher compute power. It was shown by \cite{chen2022simple} Chen et al. that these can be removed from low level vision networks without impacting the accuracy. NAFNet replaces the havy activation functions with simple Gates and uses a simplified attention channel. This helps in denoising at a much lower compute power, but struggles to capture patterns that span distant region, like in a semiconductor image.
 
-    \subsubsection{\textbf{Spatial Resolution Reduction}}
-    A $2\times$ spatial downsampling removes high-frequency gradients and critical-dimension patterns that are difficult to recover through simple interpolation. Separate denoising or super-resolution stages are unsuitable for preserving fine wafer structure.
+\subsection{\textbf{Vision Transformers and Restormer}}
+Vision Transformers address the location span limit. Zamir et al.\cite{zamir2022restormer} proposed Restormer, whose Multi-Dconv Head Transposed Attention (MDTA) computes cross-covariance across channels instead of spatial positions. This gives linear complexity $\mathcal{O}(C^2 HW)$ rather than the $\mathcal{O}((HW)^2)$ of classical spatial self-attention. Combining with Gated-Dconv Feed-Forward Networks (GDFN) it captures global structure. Using full Restormer blocks across the network requires heavier computation, which does not suit for our case where processing speed should be less.\\
+Table~\ref{tab:related_summary} compares our proposed architecture against these architectures: MDTA is used in the bottleneck and the upsampling stage, with lightweight Non-Linear Activation blocks used in other stages.
 
-    \textbf{Literature:} Recent low-level vision work has addressed super-resolution and denoising with deep residual models, but compound degradation remains difficult when bicubic-based networks encounter speckle noise outside the normal intensity range. Zhang et al. developed deep mapping for image restoration, while residual channel-attention networks improved feature reconstruction. Chen et al. proposed NAFNet, replacing activation-heavy and attention-heavy components with simplified channel attention and gated operations for efficient low-level vision performance \cite{chen2022simple}. Restormer introduced Multi-DConv Head Transposed Attention (MDTA) and Gated-DConv Feed-Forward Networks (GDFN), computing cross-channel attention with linear spatial complexity \cite{zamir2022restormer}. CBAM and U-Net variants further show how channel and spatial attention can be combined in image-restoration backbones \cite{woo2018cbam,ronneberger2015u}.
+\begin{table}[t]
+\centering
+\caption{Comparative Overview of Low-Level Vision Architectures.}
+\label{tab:related_summary}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Architecture & Attention Domain & Complexity & Joint SR+DN & Parameters \\
+\midrule
+RCAN & Channel (SE) & $\mathcal{O}(HW)$ & No (SR only) & 15.6~M \\
+CBAM & Channel + Spatial & $\mathcal{O}(HW)$ & Modular & Variable \\
+Restormer & Transposed Channel & $\mathcal{O}(C^2HW)$ & Deblur/DN & 26.1~M \\
+NAFNet & Simplified Channel & $\mathcal{O}(HW)$ & Deblur/DN & 17.1~M \\
+\textbf{Proposed} & \textbf{Hybrid NAF+MDTA} & \textbf{Linear} & \textbf{Yes ($2\times$ SR+DN)} & \textbf{8.52~M} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-    The work uses the benchmark provided by KLA Corporation, containing 3,200 paired training samples and 400 unlabeled test images covering varied wafer topologies. The training pairs are divided into four structural clusters and split into 2,720 training pairs and 480 validation pairs. The goal is to map degraded $128\times128$ inputs to clean $256\times256$ ground-truth images while meeting inline inference-speed constraints.
+\section{\textbf{Proposed Methodology}}
+\label{sec:method}
 
-    The study compares the proposed NAFRestormer with an attention ablation over ResNet-50 and U-Net backbones and with UNAFNet-Unroll, an unrolled network that combines classical filtering priors, data-consistency stages, and Iterative Back-Projection. Spatial self-attention becomes unstable under high-magnitude speckle noise and has a quadratic spatial memory cost, whereas transposed channel attention remains numerically stable. The proposed architecture combines NAF blocks for efficient local restoration with MDTA and GDFN for global structure, and uses an MDTA-guided PixelShuffle head for full-resolution reconstruction.
+\subsection{\textbf{Problem Formulation and Dataset Characterization}}
+Let $Y \in [0, 1]^{1 \times 2H \times 2W}$ denote the high-resolution ground-truth images of spatial dimension $256 \times 256$ pixels. The observed degraded input image $X \in \mathbb{R}^{1 \times H \times W}$ ($128 \times 128$ pixels) is generated through a compound forward degradation operator $\mathcal{D}$:
+\begin{equation}
+X = \mathcal{D}(Y) = \left( \downarrow_2 (Y \ast k_\sigma) \right) \odot (1 + N_{\text{speckle}}) + N_{\text{gauss}}
+\label{eq:degradation}
+\end{equation}
+where $\ast k_\sigma$ represents optical blurring with Gaussian kernel $k_\sigma$, $\downarrow_2$ represents $2\times$ spatial downsampling, $N_{\text{speckle}} \sim \mathcal{N}(0, \sigma_s^2)$ represents multiplicative granular speckle, and $N_{\text{gauss}} \sim \mathcal{N}(0, \sigma_g^2)$ represents additive noise.
 
-    \vspace{1pt}
-    \noindent\textbf{Key Contributions:}
-    \begin{enumerate}
-        \item An end-to-end Optuna-tuned NAFRestormer for compound semiconductor image degradations, combining NAFNet efficiency with Restormer-style cross-channel attention and achieving 29.07~dB PSNR and 0.7920 SSIM.
-        \item A cluster-stratified dataset and evaluation procedure using $K$-Means ($K=4$) that measures domain shift across wafer topologies and checks out-of-distribution generalization.
-        \item An empirical ablation of attention mechanisms on two backbones that identifies the stability and computational benefits of transposed channel attention over spatial self-attention for noisy semiconductor images.
-    \end{enumerate}
+\noindent\textbf{Critical Intensity Range Anomaly:} In optical metrology, speckle interference is multiplicative. This constructive interference overshoots local photon and electron counts past the nominal saturation limits. The empirical analysis of the 3,200 KLA training pairs revealed that while ground-truth targets strictly lie within to $Y \in [0.0, 1.0]$, degraded inputs lied within $Y \in [-0.220, 2.157]$, with a mean pixel fraction of $2.81\%$ residing strictly outside $[0.0, 1.0]$. The residual standard deviation between noisy inputs and ideal low-resolution projections gave a mean of $0.0845$ ($p_{10} = 0.0467, p_{90} = 0.1202$). Crucially, standard image restoration pipelines naively apply a hard clamp $\text{clip}(X, 0, 1)$, which discards structural signal encoded in high-amplitude peaks. In our implementation, we enforce a wide safety boundary of $[-1.0, 2.0]$ during data ingestion, preserving valid sensor measurements.
 
-    \section{\textbf{Related Works}}
-    \label{sec:related}
-    \subsection{\textbf{Deep Learning for Image Denoising and Super-Resolution}}
-    Super-resolution and image denoising have mostly been considered as separate inverse problems. \cite{zhang2018image} Zhang et al. proposed deep mapping from bicubic-interpolated inputs to high-resolution targets, and later work added deep residual learning (VDSR, EDSR) and residual channel attention (RCAN). Denoising networks followed a similar path from DnCNN to multi-stage designs such as MPRNet. Tackling both the problems is challenging as standard super-resolution networks works well for clean, bicubically downsampled inputs and underperforms when they meet out-of-range speckle noise.
+\noindent\textbf{Data Stratification and Leakage Prevention:} The provided dataset consists of 3,200 matched training pairs and 400 held-out test images. To prevent data leakage and guarantee better generalization across distinct wafer patterns, we extract a 4-D structural feature vector for each training sample: image intensity mean, variance, Sobel edge energy, and fast Fourier transform (FFT) high-frequency power ratio. We apply K-Means clustering (K=4) to partition the training distribution into four structural clusters. An $85\% / 15\%$ train/validation split (2,720 training pairs, 480 validation pairs) is performed with cluster stratification, that ensures balanced representation across both simple planar regions and denser geometries.
 
-    \subsection{\textbf{Nonlinear Activation-Free Networks (NAFNet)}}
-    Non-linear activation functions (e.g., ReLU, GELU) and heavy attention mechanisms often require higher compute power. It was shown by \cite{chen2022simple} Chen et al. that these can be removed from low level vision networks without impacting the accuracy. NAFNet replaces the havy activation functions with simple Gates and uses a simplified attention channel. This helps in denoising at a much lower compute power, but struggles to capture patterns that span distant region, like in a semiconductor image.
+\noindent\textbf{Synthetic Degradation Augmentation:} To ensure robustness against out-of-distribution variations, training patches are randomly perturbed with an on synthetic noise injection pipeline with probability $p=0.40$:
+\begin{itemize}
+    \item Multiplicative speckle: $x \leftarrow x \cdot (1 + s \cdot n), \; s \in [0.03, 0.30], \; p_s = 0.70$.
+    \item Additive Gaussian noise: $x \leftarrow x + g \cdot n, \; g \in [0.01, 0.12], \; p_g = 0.60$.
+    \item Gaussian blur: $\sigma_b \in [0.30, 1.00], \; p_b = 0.30$.
+\end{itemize}
 
-    \subsection{\textbf{Vision Transformers and Restormer}}
-    Vision Transformers address the location span limit. Zamir et al.\cite{zamir2022restormer} proposed Restormer, whose Multi-Dconv Head Transposed Attention (MDTA) computes cross-covariance across channels instead of spatial positions. This gives linear complexity $\mathcal{O}(C^2 HW)$ rather than the $\mathcal{O}((HW)^2)$ of classical spatial self-attention. Combining with Gated-Dconv Feed-Forward Networks (GDFN) it captures global structure. Using full Restormer blocks across the network requires heavier computation, which does not suit for our case where processing speed should be less.\\
-    Table~\ref{tab:related_summary} compares our proposed architecture against these architectures: MDTA is used in the bottleneck and the upsampling stage, with lightweight Non-Linear Activation blocks used in other stages.
+\subsection{\textbf{NAFRestormer Architectural Design}}
 
-    \begin{table}[t]
-    \centering
-    \caption{Comparative Overview of Low-Level Vision Architectures.}
-    \label{tab:related_summary}
-    \resizebox{\columnwidth}{!}{%
-    \begin{tabular}{lccccc}
-    \toprule
-    Architecture & Attention Domain & Complexity & Joint SR+DN & Parameters \\
-    \midrule
-    RCAN & Channel (SE) & $\mathcal{O}(HW)$ & No (SR only) & 15.6~M \\
-    CBAM & Channel + Spatial & $\mathcal{O}(HW)$ & Modular & Variable \\
-    Restormer & Transposed Channel & $\mathcal{O}(C^2HW)$ & Deblur/DN & 26.1~M \\
-    NAFNet & Simplified Channel & $\mathcal{O}(HW)$ & Deblur/DN & 17.1~M \\
-    \textbf{Proposed} & \textbf{Hybrid NAF+MDTA} & \textbf{Linear} & \textbf{Yes ($2\times$ SR+DN)} & \textbf{8.52~M} \\
-    \bottomrule
-    \end{tabular}%
-    }
-    \end{table}
+The proposed NAFRestormer network is structured as a hierarchical encoder-decoder augmented with transformer bottleneck blocks and an attention-guided upsampling head, as illustrated in the architecture diagram below:
 
-    \section{\textbf{Proposed Methodology}}
-    \label{sec:method}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{architecture.png}
+\caption{Overall architecture of the proposed NAFRestormer network. The model employs a three-level U-shaped encoder–decoder design with NAF blocks for efficient local feature attention and Restormer blocks for global attention and a PixelShuffle-based super-resolution refinement head. Skip connections preserve multi-scale features and the bicubic residual pathway preserves low-frequency details during 2× image reconstruction.}
+\label{fig:architecture}
+\end{figure*}
 
-    \subsection{\textbf{Problem Formulation and Dataset Characterization}}
-    Let $Y \in [0, 1]^{1 \times 2H \times 2W}$ denote the high-resolution ground-truth images of spatial dimension $256 \times 256$ pixels. The observed degraded input image $X \in \mathbb{R}^{1 \times H \times W}$ ($128 \times 128$ pixels) is generated through a compound forward degradation operator $\mathcal{D}$:
+\subsubsection{\textbf{Shallow Feature Extraction}}
+The raw grayscale input $X \in \mathbb{R}^{1 \times 128 \times 128}$ is projected into a $C$-dimensional feature space ($C=48$) using a single $3\times3$ convolution: $F_0 = \text{Conv}_{3\times3}(X)$.
+
+\subsubsection{\textbf{Hierarchical NAFNet Encoder}}
+The encoder spans three hierarchical levels with block depths of $[2, 2, 4]$. Each level comprises sequential NAF blocks. A NAF block processes feature tensor $Z$ as follows:
+\begin{align}
+Z_1 &= \text{LayerNorm2d}(Z) \\
+Z_2 &= \text{Dconv}_{3\times3}\left(\text{Conv}_{1\times1}(Z_1)\right) \\
+Z_3 &= \text{SimpleGate}(Z_2) \\
+Z_4 &= \text{Conv}_{1\times1}\left(\text{SCA}(Z_3) \odot Z_3\right) \\
+Z_{\text{out}} &= Z + Z_4
+\end{align}
+where $\text{Dconv}_{3\times3}$ is a depthwise separable convolution, $\text{SimpleGate}(A, B) = A \odot B$ splits the channel dimension into equal halves and performs element-wise multiplication, and Simplified Channel Attention (SCA) pools spatial information via global average pooling $\text{GAP}(u) = \frac{1}{HW}\sum_{i,j} u_{i,j}$ followed by a $1\times1$ linear transformation. Spatial downsampling between levels is executed via $2\times$ strided convolutions, doubling the channel width ($C \to 2C \to 4C$).
+
+\subsubsection{\textbf{Hybrid Transformer Bottleneck}}
+At the deepest level (spatial resolution $16\times16$ with 384 channels), global receptive fields are very important for correlating circuit layouts. The bottleneck combines 2 NAF blocks and 2 Restormer blocks. Inside each Restormer block, Multi-Dconv Head Transposed Attention (MDTA) computes attention maps across channels rather than spatial positions:
+\begin{equation}
+\text{MDTA}(Q, K, V) = V \cdot \text{Softmax}\left( \frac{K^T Q}{\hat{\alpha}} \right)
+\label{eq:mdta}
+\end{equation}
+where queries $Q$, keys $K$, and values $V$ are generated via $1\times1$ point-wise projections followed by $3\times3$ depthwise convolutions, and $\hat{\alpha} = \sqrt{\hat{d}}$ is a learnable scaling factor. Because $Q \in \mathbb{R}^{HW \times C}$ and $K \in \mathbb{R}^{C \times HW}$, the resulting Gram matrix $K^T Q$ is of dimension $\mathbb{R}^{C \times C}$, completely eliminating the quadratic spatial memory footprint. The attention output is subsequently dictated by a Gated-Dconv Feed-Forward Network (GDFN) with an expansion factor of 2.66:
+\begin{equation}
+\text{GDFN}(U) = \text{Conv}_{1\times1}\left( \phi(\text{Dconv}_{3\times3}(\text{Conv}_{1\times1}(U))) \right)
+\end{equation}
+where $\phi(A, B) = A \odot \text{GELU}(B)$ realizes dual-branch gating.
+
+\subsubsection{\textbf{Decoder and MDTA-Upsample Super-Resolution Head}}
+The decoder mirrors the encoder with block depths $[2, 2, 2]$. Skip connections from corresponding encoder stages are concatenated and projected via $1\times1$ convolutions before feeding into the decoder NAF blocks. Bilinear upsampling restores spatial resolution back to $128\times128$.
+
+To upscale from $128\times128$ to the target $256\times256$ resolution, we introduce an MDTA-Upsample Head. Unlike standard sub-pixel convolution heads that operate blindly via pixel shuffling, our module performs:
+\begin{enumerate}
+    \item $2\times$ pixel shuffling via $\text{Conv}_{1\times1}(F_{\text{dec}}) \to \text{PixelShuffle}(2)$, expanding the spatial grid to $256\times256$ at 48 channels.
+    \item 1 Restormer MDTA block operating at full target resolution to eliminate checkerboard artifacts and refine structural edges.
+    \item 1 high-resolution NAF block for localized boundary smoothing.
+    \item A global bilinear residual path from the input image:
     \begin{equation}
-    X = \mathcal{D}(Y) = \left( \downarrow_2 (Y \ast k_\sigma) \right) \odot (1 + N_{\text{speckle}}) + N_{\text{gauss}}
-    \label{eq:degradation}
+    \hat{Y} = \text{Head}(F_{\text{dec}}) + \text{BilinearUpsample}_{2\times}(X)
     \end{equation}
-    where $\ast k_\sigma$ represents optical blurring with Gaussian kernel $k_\sigma$, $\downarrow_2$ represents $2\times$ spatial downsampling, $N_{\text{speckle}} \sim \mathcal{N}(0, \sigma_s^2)$ represents multiplicative granular speckle, and $N_{\text{gauss}} \sim \mathcal{N}(0, \sigma_g^2)$ represents additive noise.
+\end{enumerate}
+The global skip connection ensures that the network learns strictly the residual degradation differential, accelerating training convergence.
 
-    \noindent\textbf{Critical Intensity Range Anomaly:} In optical metrology, speckle interference is multiplicative. This constructive interference overshoots local photon and electron counts past the nominal saturation limits. The empirical analysis of the 3,200 KLA training pairs revealed that while ground-truth targets strictly lie within to $Y \in [0.0, 1.0]$, degraded inputs lied within $Y \in [-0.220, 2.157]$, with a mean pixel fraction of $2.81\%$ residing strictly outside $[0.0, 1.0]$. The residual standard deviation between noisy inputs and ideal low-resolution projections gave a mean of $0.0845$ ($p_{10} = 0.0467, p_{90} = 0.1202$). Crucially, standard image restoration pipelines naively apply a hard clamp $\text{clip}(X, 0, 1)$, which discards structural signal encoded in high-amplitude peaks. In our implementation, we enforce a wide safety boundary of $[-1.0, 2.0]$ during data ingestion, preserving valid sensor measurements.
+\subsection{\textbf{Multi-Objective Loss Formulation}}
+Restoring sub-micron semiconductor images requires balancing pixel-level fidelity, structural consistency, sharp edge boundaries, and frequency-domain spectral integrity. We formulate a compound objective:
+\begin{equation}
+\mathcal{L}_{\text{total}} = w_{\text{c}}\mathcal{L}_{\text{charb}} + w_{\text{s}}\mathcal{L}_{\text{ssim}} + w_{\text{e}}(t)\mathcal{L}_{\text{edge}} + w_{\text{f}}(t)\mathcal{L}_{\text{fft}}
+\label{eq:total_loss}
+\end{equation}
 
-    \noindent\textbf{Data Stratification and Leakage Prevention:} The provided dataset consists of 3,200 matched training pairs and 400 held-out test images. To prevent data leakage and guarantee better generalization across distinct wafer patterns, we extract a 4-D structural feature vector for each training sample: image intensity mean, variance, Sobel edge energy, and fast Fourier transform (FFT) high-frequency power ratio. We apply K-Means clustering (K=4) to partition the training distribution into four structural clusters. An $85\% / 15\%$ train/validation split (2,720 training pairs, 480 validation pairs) is performed with cluster stratification, that ensures balanced representation across both simple planar regions and denser geometries.
+\noindent\textbf{1) Charbonnier Loss ($\mathcal{L}_{\text{charb}}$):} A smooth variant of the $\ell_1$ norm that avoids gradient vanishing near zero:
+\begin{equation}
+\mathcal{L}_{\text{charb}}(\hat{Y}, Y) = \frac{1}{N} \sum_{i=1}^N \sqrt{(\hat{Y}_i - Y_i)^2 + \epsilon^2}, \quad \epsilon = 10^{-3}
+\end{equation}
 
-    \noindent\textbf{Synthetic Degradation Augmentation:} To ensure robustness against out-of-distribution variations, training patches are randomly perturbed with an on synthetic noise injection pipeline with probability $p=0.40$:
-    \begin{itemize}
-        \item Multiplicative speckle: $x \leftarrow x \cdot (1 + s \cdot n), \; s \in [0.03, 0.30], \; p_s = 0.70$.
-        \item Additive Gaussian noise: $x \leftarrow x + g \cdot n, \; g \in [0.01, 0.12], \; p_g = 0.60$.
-        \item Gaussian blur: $\sigma_b \in [0.30, 1.00], \; p_b = 0.30$.
-    \end{itemize}
+\noindent\textbf{2) Structural Similarity Loss ($\mathcal{L}_{\text{ssim}}$):} Enforces localized luminance, contrast, and structural preservation:
+\begin{equation}
+\mathcal{L}_{\text{ssim}}(\hat{Y}, Y) = 1 - \text{SSIM}(\hat{Y}, Y)
+\end{equation}
 
-    \subsection{\textbf{NAFRestormer Architectural Design}}
+\noindent\textbf{3) Sobel Edge Loss ($\mathcal{L}_{\text{edge}}$):} Computes horizontal and vertical image gradients using Sobel kernels $G_x$ and $G_y$:
+\begin{equation}
+\mathcal{L}_{\text{edge}}(\hat{Y}, Y) = \|\nabla \hat{Y} - \nabla Y\|_1 = \||G_x \ast \hat{Y}| + |G_y \ast \hat{Y}| - (|G_x \ast Y| + |G_y \ast Y|)\|_1
+\end{equation}
 
-    The proposed NAFRestormer network is structured as a hierarchical encoder-decoder augmented with transformer bottleneck blocks and an attention-guided upsampling head, as illustrated in the architecture diagram below:
+\noindent\textbf{4) Frequency FFT Loss ($\mathcal{L}_{\text{fft}}$):} Ensures the high-frequency spectral components of repetitive chip lines are reconstructed:
+\begin{equation}
+\mathcal{L}_{\text{fft}}(\hat{Y}, Y) = \frac{1}{N} \|\mathcal{F}(\hat{Y}) - \mathcal{F}(Y)\|_1
+\end{equation}
+where $\mathcal{F}$ denotes the 2D discrete Fast Fourier Transform.
 
-    \begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{architecture.png}
-    \caption{Overall architecture of the proposed NAFRestormer network. The model employs a three-level U-shaped encoder–decoder design with NAF blocks for efficient local feature attention and Restormer blocks for global attention and a PixelShuffle-based super-resolution refinement head. Skip connections preserve multi-scale features and the bicubic residual pathway preserves low-frequency details during 2× image reconstruction.}
-    \label{fig:architecture}
-    \end{figure*}
+\noindent\textbf{Progressive Loss Weight Ramping:} In early stages of optimization, penalizing high-frequency edges and FFT discrepancies before the base low-frequency structure is established, causes instability in training. Hence, We introduce a progressive ramp schedule: $w_{\text{c}} = 1.0$, $w_{\text{s}} = 0.30$, and:
+\begin{equation}
+w_{\text{e}}(t) = w_{\text{e}}^{\min} + (w_{\text{e}}^{\max} - w_{\text{e}}^{\min}) \cdot \min\left(1.0, \frac{t}{T_{\text{ramp}}}\right)
+\end{equation}
+where $w_{\text{e}}^{\min} = 0.05, w_{\text{e}}^{\max} = 0.20$, $w_{\text{f}} = 0.08$, and $T_{\text{ramp}} = 0.30 \times T_{\text{epochs}}$.
 
-    \subsubsection{\textbf{Shallow Feature Extraction}}
-    The raw grayscale input $X \in \mathbb{R}^{1 \times 128 \times 128}$ is projected into a $C$-dimensional feature space ($C=48$) using a single $3\times3$ convolution: $F_0 = \text{Conv}_{3\times3}(X)$.
+\subsection{\textbf{Implementation and Training Details}}
+All models were implemented in PyTorch 2.11.0 + cu128 and trained on an NVIDIA Tesla T4 GPU (16~GB VRAM) under mixed-precision arithmetic (torch.float16 AMP). The original configuration used 60 epochs with a batch size of 8, an AdamW base learning rate of $\eta = 2\times10^{-4}$, weight decay $1\times10^{-4}$, and gradient clipping at a norm of 1.0. Linear warmup was applied over the first 3 epochs, followed by cosine annealing decay down to $\eta_{\min} = 1\times10^{-6}$.
 
-    \subsubsection{\textbf{Hierarchical NAFNet Encoder}}
-    The encoder spans three hierarchical levels with block depths of $[2, 2, 4]$. Each level comprises sequential NAF blocks. A NAF block processes feature tensor $Z$ as follows:
-    \begin{align}
-    Z_1 &= \text{LayerNorm2d}(Z) \\
-    Z_2 &= \text{Dconv}_{3\times3}\left(\text{Conv}_{1\times1}(Z_1)\right) \\
-    Z_3 &= \text{SimpleGate}(Z_2) \\
-    Z_4 &= \text{Conv}_{1\times1}\left(\text{SCA}(Z_3) \odot Z_3\right) \\
-    Z_{\text{out}} &= Z + Z_4
-    \end{align}
-    where $\text{Dconv}_{3\times3}$ is a depthwise separable convolution, $\text{SimpleGate}(A, B) = A \odot B$ splits the channel dimension into equal halves and performs element-wise multiplication, and Simplified Channel Attention (SCA) pools spatial information via global average pooling $\text{GAP}(u) = \frac{1}{HW}\sum_{i,j} u_{i,j}$ followed by a $1\times1$ linear transformation. Spatial downsampling between levels is executed via $2\times$ strided convolutions, doubling the channel width ($C \to 2C \to 4C$).
+\noindent\textbf{Multi-Scale Patch Curriculum:} To accelerate training and promote scale-invariance, we employed a dynamic patch schedule: low-resolution patch sizes rotated across $[64, 80, 96]$ pixels across successive epochs, with the dataloader extracting 2 random crops per image per epoch (680 optimization steps per epoch).
 
-    \subsubsection{\textbf{Hybrid Transformer Bottleneck}}
-    At the deepest level (spatial resolution $16\times16$ with 384 channels), global receptive fields are very important for correlating circuit layouts. The bottleneck combines 2 NAF blocks and 2 Restormer blocks. Inside each Restormer block, Multi-Dconv Head Transposed Attention (MDTA) computes attention maps across channels rather than spatial positions:
+\noindent\textbf{Optuna Search and Final Configuration:} The automated search used 24 trial slots, a fixed 8-epoch search with $64\times64$ patches, and validation PSNR as the objective. Optuna used a TPE sampler with seed 42 and median pruning after warm-up epochs. Architectures exceeding 20~M parameters were rejected. The top two completed candidates were retrained for 20 epochs together with the original configuration; Trial 7 won with 28.29~dB PSNR against 28.29~dB for Trial 8 and 27.82~dB for the original model in the 20-epoch refinement. Table~\ref{tab:tuning_config} lists the selected Trial 7 configuration.
+
+\begin{table}[t]
+\centering
+\caption{Original and Optuna-Selected Trial 7 NAFRestormer Configurations.}
+\label{tab:tuning_config}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcc}
+\toprule
+Setting & Original & Trial 7 \\
+\midrule
+Base channels & 48 & 64 \\
+Encoder depths & $[2,2,4]$ & $[2,2,3]$ \\
+Decoder depths & $[2,2,2]$ & $[3,3,3]$ \\
+Bottleneck NAF / attention blocks & $2/2$ & $3/2$ \\
+Upsample attention / NAF blocks & $1/1$ & $0/0$ \\
+Attention heads & 4 & 2 \\
+FFN factor & 2.66 & 2.66 \\
+Drop path & 0.10 & 0.032162 \\
+Learning rate / minimum learning rate & $2.0\times10^{-4}$ / $1.0\times10^{-6}$ & $3.54\times10^{-4}$ / $2.0\times10^{-6}$ \\
+Weight decay / gradient clip & $1.0\times10^{-4}$ / 1.0 & $4.05\times10^{-4}$ / 1.0 \\
+EMA decay / batch size & 0.999 / 8 & 0.999 / 4 \\
+SSIM / edge / FFT loss weights & 0.30 / 0.20 / 0.08 & 0.056205 / 0.183858 / 0.048798 \\
+Minimum edge weight / loss ramp fraction & 0.05 / 0.30 & 0.048760 / 0.489204 \\
+Synthetic augmentation probability & 0.40 & 0.314478 \\
+Patch schedule & $[64,80,96]$ & $[64,80,96]$ \\
+Parameters & 8.52~M & 16.99~M \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\noindent\textbf{Exponential Moving Average (EMA) and TTA:} The original EMA shadow model used a decay factor of $\beta_{\text{ema}} = 0.999$. Final evaluations and test predictions utilize 4-fold flip Test-Time Augmentation (TTA: original, horizontal flip, vertical flip, horizontal-vertical flip), with inverse flips averaged prior to safety clipping in $[0.0, 1.0]$.
+
+\section{\textbf{Results and Discussion}}
+\label{sec:results}
+
+\subsection{\textbf{Experimental Setup and Evaluation Metrics}}
+Model performance is quantified on the 480 validation pairs the following evaluation metrics:
+\begin{itemize}
+    \item \textbf{Peak Signal-to-Noise Ratio (PSNR):} $\text{PSNR} = 10 \log_{10}(1 / \text{MSE})$, to evaluate absolute pixel-level reconstruction precision.
+    \item \textbf{Structural Similarity Index (SSIM):} To evaluate the structural similarity of Restored Image and Ground truth, over sliding Gaussian windows. ($\sigma = 1.5$).\\
+    \(\text{SSIM}(x,y)=\frac{(2\mu _{x}\mu _{y}+C_{1})(2\sigma _{xy}+C_{2})}{(\mu _{x}^{2}+\mu _{y}^{2}+C_{1})(\sigma _{x}^{2}+\sigma _{y}^{2}+C_{2})}\)
+    
+    \item \textbf{LPIPS:} Learned Perceptual Image Patch Similarity computed using an AlexNet backbone Used to handle single pixel level shift, where SSIM fails.
+    \item \textbf{Edge Preservation Ratio:} Evaluates the structural ratio of gradient magnitudes:
     \begin{equation}
-    \text{MDTA}(Q, K, V) = V \cdot \text{Softmax}\left( \frac{K^T Q}{\hat{\alpha}} \right)
-    \label{eq:mdta}
+    \text{Edge} = \frac{\sum |\nabla \hat{Y} \odot \nabla Y|}{\sum |\nabla Y|^2 + \epsilon}
     \end{equation}
-    where queries $Q$, keys $K$, and values $V$ are generated via $1\times1$ point-wise projections followed by $3\times3$ depthwise convolutions, and $\hat{\alpha} = \sqrt{\hat{d}}$ is a learnable scaling factor. Because $Q \in \mathbb{R}^{HW \times C}$ and $K \in \mathbb{R}^{C \times HW}$, the resulting Gram matrix $K^T Q$ is of dimension $\mathbb{R}^{C \times C}$, completely eliminating the quadratic spatial memory footprint. The attention output is subsequently dictated by a Gated-Dconv Feed-Forward Network (GDFN) with an expansion factor of 2.66:
-    \begin{equation}
-    \text{GDFN}(U) = \text{Conv}_{1\times1}\left( \phi(\text{Dconv}_{3\times3}(\text{Conv}_{1\times1}(U))) \right)
-    \end{equation}
-    where $\phi(A, B) = A \odot \text{GELU}(B)$ realizes dual-branch gating.
+\end{itemize}
 
-    \subsubsection{\textbf{Decoder and MDTA-Upsample Super-Resolution Head}}
-    The decoder mirrors the encoder with block depths $[2, 2, 2]$. Skip connections from corresponding encoder stages are concatenated and projected via $1\times1$ convolutions before feeding into the decoder NAF blocks. Bilinear upsampling restores spatial resolution back to $128\times128$.
+\begin{table*}[t]
+\centering
+\caption{Overall Quantitative Performance on KLA Semiconductor Dataset (Validation Split: 480 matched pairs, Test: 400 images).}
+\label{tab:main_results}
+\begin{tabular}{lcccccc}
+\toprule
+Method & Parameters & Primary Metric: PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & Edge Ratio $\uparrow$ & Runtime (ms/image) $\downarrow$ \\
+\midrule
+Bicubic Upsampling Baseline & -- & 23.41 & 0.5120 & 0.4890 & 0.412 & \textbf{1.2} \\
+OpenCV Classical Filter + Bicubic & -- & 24.89 & 0.5841 & 0.4410 & 0.498 & 4.5 \\
+ResNet-50 Combined Attention & 49.35~M & {27.89} & {0.7891} & -- & {0.741} & 20.3 \\
+UNAFNet-Unroll (Classical Prior Fusion) & 10.90~M & 28.23 & 0.7456 & \textbf{0.1419} & 0.339 & 28.4 \\
+\midrule
+\textbf{Original NAFRestormer} & 8.52~M & 28.73 & 0.7884 & 0.2465 & 0.738 & 22.6 \\
+\textbf{Autotuned NAFRestormer} & \textbf{16.99~M} & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
+\bottomrule
+\end{tabular}
+\end{table*}
 
-    To upscale from $128\times128$ to the target $256\times256$ resolution, we introduce an MDTA-Upsample Head. Unlike standard sub-pixel convolution heads that operate blindly via pixel shuffling, our module performs:
-    \begin{enumerate}
-        \item $2\times$ pixel shuffling via $\text{Conv}_{1\times1}(F_{\text{dec}}) \to \text{PixelShuffle}(2)$, expanding the spatial grid to $256\times256$ at 48 channels.
-        \item 1 Restormer MDTA block operating at full target resolution to eliminate checkerboard artifacts and refine structural edges.
-        \item 1 high-resolution NAF block for localized boundary smoothing.
-        \item A global bilinear residual path from the input image:
-        \begin{equation}
-        \hat{Y} = \text{Head}(F_{\text{dec}}) + \text{BilinearUpsample}_{2\times}(X)
-        \end{equation}
-    \end{enumerate}
-    The global skip connection ensures that the network learns strictly the residual degradation differential, accelerating training convergence.
+\subsection{\textbf{Quantitative Performance Comparison}}
+Table~\ref{tab:main_results} compares the evaluation metrics across all implemented pipelins. Standard bicubic interpolation results in an lower PSNR of 23.41~dB, showing that naive interpolation amplifies high-frequency speckle noise. Classical OpenCV denoising (bilateral filtering + bicubic scaling) improves PSNR to 24.89~dB but fails in case of unclear boundary lines and blurred conditions.
 
-    \subsection{\textbf{Multi-Objective Loss Formulation}}
-    Restoring sub-micron semiconductor images requires balancing pixel-level fidelity, structural consistency, sharp edge boundaries, and frequency-domain spectral integrity. We formulate a compound objective:
-    \begin{equation}
-    \mathcal{L}_{\text{total}} = w_{\text{c}}\mathcal{L}_{\text{charb}} + w_{\text{s}}\mathcal{L}_{\text{ssim}} + w_{\text{e}}(t)\mathcal{L}_{\text{edge}} + w_{\text{f}}(t)\mathcal{L}_{\text{fft}}
-    \label{eq:total_loss}
-    \end{equation}
+Among the implemented architectures, the final autotuned NAFRestormer achieves 29.07~dB PSNR and 0.7920 SSIM under 4-fold flip TTA. It improves over the original 8.52~M-parameter NAFRestormer by 0.34~dB PSNR and 0.0036 SSIM. The ImageNet-pretrained ResNet-50 combined with full attention achieves 27.89~dB PSNR with 49.35~M parameters, while the original NAFRestormer remains the smaller 8.52~M baseline.\\
+NAFRestormer was trained entirely from scratch on domain images without pre-learned models. On the other hand, the iterative unrolled prior-fusion baseline (UNAFNet-Unroll) achieved 28.23~dB, but its LPIPS significantly score was lower due to perceptual loss and edge retention dropped significantly (0.339), suggesting that the boundary/edge has smoothed due to iterative unrolling.
 
-    \noindent\textbf{1) Charbonnier Loss ($\mathcal{L}_{\text{charb}}$):} A smooth variant of the $\ell_1$ norm that avoids gradient vanishing near zero:
-    \begin{equation}
-    \mathcal{L}_{\text{charb}}(\hat{Y}, Y) = \frac{1}{N} \sum_{i=1}^N \sqrt{(\hat{Y}_i - Y_i)^2 + \epsilon^2}, \quad \epsilon = 10^{-3}
-    \end{equation}
+\subsection{\textbf{Attention Mechanism Ablation Study}}
+To identify the suitable attention mechanism for semiconductor inspection images, we performed a systematic ablation across six attention configurations over two existing backbones: ImageNet-pretrained ResNet-50 (with frozen Batch Normalization) and a four-level U-Net ($C=64$). The evaluated variants comprise:
+\begin{itemize}
+    \item \textbf{A0 (Baseline):} No attention modules.
+    \item \textbf{A1 (Channel Attention):} Squeeze-and-Excitation block with reduction ratio $r=16$.
+    \item \textbf{A2 (Spatial Attention):} $7\times7$ convolution over concatenated spatial max- and average-pooled feature maps.
+    \item \textbf{A3 (Channel + Spatial):} Sequential CBAM block.
+    \item \textbf{A4 (Self-Attention):} Multi-Head Self-Attention with head dimension 32 applied to skip/bottleneck features.
+    \item \textbf{A5 (Combined Attention):} Parallel fusion of channel, spatial, and self-attention.
+\end{itemize}
 
-    \noindent\textbf{2) Structural Similarity Loss ($\mathcal{L}_{\text{ssim}}$):} Enforces localized luminance, contrast, and structural preservation:
-    \begin{equation}
-    \mathcal{L}_{\text{ssim}}(\hat{Y}, Y) = 1 - \text{SSIM}(\hat{Y}, Y)
-    \end{equation}
 
-    \noindent\textbf{3) Sobel Edge Loss ($\mathcal{L}_{\text{edge}}$):} Computes horizontal and vertical image gradients using Sobel kernels $G_x$ and $G_y$:
-    \begin{equation}
-    \mathcal{L}_{\text{edge}}(\hat{Y}, Y) = \|\nabla \hat{Y} - \nabla Y\|_1 = \||G_x \ast \hat{Y}| + |G_y \ast \hat{Y}| - (|G_x \ast Y| + |G_y \ast Y|)\|_1
-    \end{equation}
+Comparison of structural behaviors:
+\begin{enumerate}
+    \item \textbf{Channel vs. Spatial Attention:} On ResNet-50, Channel Attention yielded a larger quantitative boost (+0.03~dB PSNR, +0.0012 SSIM) over the baseline than Spatial Attention(+0.02~dB PSNR). In single-channel grayscale images, channel attention re-weights distinct multi-scale feature filters that isolate high-frequency speckle from low-frequency silicon substrate.
+    \item \textbf{Gradient Explosion in Spatial Self-Attention:} Placing standard Multi-Head Self-Attention directly within the decoder caused vanishing gradients leading to instability in training the model. For Image-Net, training stalled at epoch 12 due to complete divergence. This is caused due to softmax attention weights multiplied with high magnitude specle noises, leading to Gradient explosion.\\ Our proposed, architecture resolves this issue by computing attention across channel dimensions (MDTA), preventing spatial unboundedness.
+    \item \textbf{Latency Scaling at Larger Dimensions:} When scaling inference resolution from $128\to256$ to $256\to512$, standard self-attention latency increased abruptly, ResNet-50 increased from 20.3~ms to 80.5~ms, and U-Net A5 surged to 155.6~ms, leading to higher inference time. On the other hand, our proposed architecture scales linearly with pixel count.
+\end{enumerate}
 
-    \noindent\textbf{4) Frequency FFT Loss ($\mathcal{L}_{\text{fft}}$):} Ensures the high-frequency spectral components of repetitive chip lines are reconstructed:
-    \begin{equation}
-    \mathcal{L}_{\text{fft}}(\hat{Y}, Y) = \frac{1}{N} \|\mathcal{F}(\hat{Y}) - \mathcal{F}(Y)\|_1
-    \end{equation}
-    where $\mathcal{F}$ denotes the 2D discrete Fast Fourier Transform.
-
-    \noindent\textbf{Progressive Loss Weight Ramping:} In early stages of optimization, penalizing high-frequency edges and FFT discrepancies before the base low-frequency structure is established, causes instability in training. Hence, We introduce a progressive ramp schedule: $w_{\text{c}} = 1.0$, $w_{\text{s}} = 0.30$, and:
-    \begin{equation}
-    w_{\text{e}}(t) = w_{\text{e}}^{\min} + (w_{\text{e}}^{\max} - w_{\text{e}}^{\min}) \cdot \min\left(1.0, \frac{t}{T_{\text{ramp}}}\right)
-    \end{equation}
-    where $w_{\text{e}}^{\min} = 0.05, w_{\text{e}}^{\max} = 0.20$, $w_{\text{f}} = 0.08$, and $T_{\text{ramp}} = 0.30 \times T_{\text{epochs}}$.
-
-    \subsection{\textbf{Implementation and Training Details}}
-    All models were implemented in PyTorch 2.11.0 + cu128 and trained on an NVIDIA Tesla T4 GPU (16~GB VRAM) under mixed-precision arithmetic (torch.float16 AMP). The original configuration used 60 epochs with a batch size of 8, an AdamW base learning rate of $\eta = 2\times10^{-4}$, weight decay $1\times10^{-4}$, and gradient clipping at a norm of 1.0. Linear warmup was applied over the first 3 epochs, followed by cosine annealing decay down to $\eta_{\min} = 1\times10^{-6}$.
-
-    \noindent\textbf{Multi-Scale Patch Curriculum:} To accelerate training and promote scale-invariance, we employed a dynamic patch schedule: low-resolution patch sizes rotated across $[64, 80, 96]$ pixels across successive epochs, with the dataloader extracting 2 random crops per image per epoch (680 optimization steps per epoch).
-
-    \noindent\textbf{Optuna Search and Final Configuration:} The automated search used 24 trial slots, a fixed 8-epoch search with $64\times64$ patches, and validation PSNR as the objective. Optuna used a TPE sampler with seed 42 and median pruning after warm-up epochs. Architectures exceeding 20~M parameters were rejected. The top two completed candidates were retrained for 20 epochs together with the original configuration; Trial 7 won with 28.29~dB PSNR against 28.29~dB for Trial 8 and 27.82~dB for the original model in the 20-epoch refinement. Table~\ref{tab:tuning_config} lists the selected Trial 7 configuration.
-
-    \begin{table}[t]
-    \centering
-    \caption{Original and Optuna-Selected Trial 7 NAFRestormer Configurations.}
-    \label{tab:tuning_config}
-    \resizebox{\columnwidth}{!}{%
-    \begin{tabular}{lcc}
-    \toprule
-    Setting & Original & Trial 7 \\
-    \midrule
-    Base channels & 48 & 64 \\
-    Encoder depths & $[2,2,4]$ & $[2,2,3]$ \\
-    Decoder depths & $[2,2,2]$ & $[3,3,3]$ \\
-    Bottleneck NAF / attention blocks & $2/2$ & $3/2$ \\
-    Upsample attention / NAF blocks & $1/1$ & $0/0$ \\
-    Attention heads & 4 & 2 \\
-    FFN factor & 2.66 & 2.66 \\
-    Drop path & 0.10 & 0.032162 \\
-    Learning rate / minimum learning rate & $2.0\times10^{-4}$ / $1.0\times10^{-6}$ & $3.54\times10^{-4}$ / $2.0\times10^{-6}$ \\
-    Weight decay / gradient clip & $1.0\times10^{-4}$ / 1.0 & $4.05\times10^{-4}$ / 1.0 \\
-    EMA decay / batch size & 0.999 / 8 & 0.999 / 4 \\
-    SSIM / edge / FFT loss weights & 0.30 / 0.20 / 0.08 & 0.056205 / 0.183858 / 0.048798 \\
-    Minimum edge weight / loss ramp fraction & 0.05 / 0.30 & 0.048760 / 0.489204 \\
-    Synthetic augmentation probability & 0.40 & 0.314478 \\
-    Patch schedule & $[64,80,96]$ & $[64,80,96]$ \\
-    Parameters & 8.52~M & 16.99~M \\
-    \bottomrule
-    \end{tabular}%
-    }
-    \end{table}
-
-    \noindent\textbf{Exponential Moving Average (EMA) and TTA:} The original EMA shadow model used a decay factor of $\beta_{\text{ema}} = 0.999$. Final evaluations and test predictions utilize 4-fold flip Test-Time Augmentation (TTA: original, horizontal flip, vertical flip, horizontal-vertical flip), with inverse flips averaged prior to safety clipping in $[0.0, 1.0]$.
-
-    \section{\textbf{Results and Discussion}}
-    \label{sec:results}
-
-    \subsection{\textbf{Experimental Setup and Evaluation Metrics}}
-    Model performance is quantified on the 480 validation pairs the following evaluation metrics:
-    \begin{itemize}
-        \item \textbf{Peak Signal-to-Noise Ratio (PSNR):} $\text{PSNR} = 10 \log_{10}(1 / \text{MSE})$, to evaluate absolute pixel-level reconstruction precision.
-        \item \textbf{Structural Similarity Index (SSIM):} To evaluate the structural similarity of Restored Image and Ground truth, over sliding Gaussian windows. ($\sigma = 1.5$).\\
-        \(\text{SSIM}(x,y)=\frac{(2\mu _{x}\mu _{y}+C_{1})(2\sigma _{xy}+C_{2})}{(\mu _{x}^{2}+\mu _{y}^{2}+C_{1})(\sigma _{x}^{2}+\sigma _{y}^{2}+C_{2})}\)
-        
-        \item \textbf{LPIPS:} Learned Perceptual Image Patch Similarity computed using an AlexNet backbone Used to handle single pixel level shift, where SSIM fails.
-        \item \textbf{Edge Preservation Ratio:} Evaluates the structural ratio of gradient magnitudes:
-        \begin{equation}
-        \text{Edge} = \frac{\sum |\nabla \hat{Y} \odot \nabla Y|}{\sum |\nabla Y|^2 + \epsilon}
-        \end{equation}
-    \end{itemize}
+    \subsection{\textbf{NAFRestormer Ablation Configuration}}
+    Table~\ref{tab:naf_ablation} compares the configuration ablations with the proposed 60-epoch model. The short ablations use a fixed $64$-pixel patch schedule and share the same seed; therefore, small differences should be treated cautiously. Removing MDTA or reducing the channel width lowers PSNR. The table reports TTA PSNR separately; SSIM, LPIPS, and edge values for A0--A6 are without TTA, while the proposed-model metrics are the reported 4-flip TTA values.
 
     \begin{table*}[t]
     \centering
-    \caption{Overall Quantitative Performance on KLA Semiconductor Dataset (Validation Split: 480 matched pairs, Test: 400 images).}
-    \label{tab:main_results}
-    \begin{tabular}{lcccccc}
+    \caption{NAFRestormer Configuration Ablations and Comparison with the Proposed Model.}
+    \label{tab:naf_ablation}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lccccccc}
     \toprule
-    Method & Parameters & Primary Metric: PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & Edge Ratio $\uparrow$ & Runtime (ms/image) $\downarrow$ \\
+    Configuration & Parameters & PSNR (no TTA) & PSNR (TTA) & SSIM & LPIPS & Edge Ratio & Latency (ms/image) \\
     \midrule
-    Bicubic Upsampling Baseline & -- & 23.41 & 0.5120 & 0.4890 & 0.412 & \textbf{1.2} \\
-    OpenCV Classical Filter + Bicubic & -- & 24.89 & 0.5841 & 0.4410 & 0.498 & 4.5 \\
-    ResNet-50 Combined Attention & 49.35~M & {27.89} & {0.7891} & -- & {0.741} & 20.3 \\
-    UNAFNet-Unroll (Classical Prior Fusion) & 10.90~M & 28.23 & 0.7456 & \textbf{0.1419} & 0.339 & 28.4 \\
+    A0 Baseline & 8.52~M & 27.95 & 28.00 & 0.7611 & 0.2823 & 0.699 & 22.6 \\
+    A1 Encoder depth $-1$ & 8.17~M & 27.88 & 27.93 & 0.7597 & 0.2833 & 0.697 & 19.4 \\
+    A2 Encoder depth $+1$ & 8.87~M & 27.92 & 27.97 & 0.7604 & 0.2837 & 0.698 & 25.6 \\
+    A3 Decoder depth $-1$ & 8.17~M & 27.93 & 27.98 & 0.7606 & 0.2823 & 0.699 & 19.4 \\
+    A4 Decoder depth $+1$ & 8.87~M & 27.92 & 27.97 & 0.7599 & 0.2891 & 0.698 & 26.0 \\
+    A5 Width $C=32$ & 3.82~M & 27.74 & 27.79 & 0.7547 & 0.2983 & 0.689 & 22.8 \\
+    A6 No MDTA attention & 4.89~M & 27.83 & 27.87 & 0.7573 & 0.3082 & 0.694 & \textbf{18.8} \\
     \midrule
-    \textbf{Original NAFRestormer} & 8.52~M & 28.73 & 0.7884 & 0.2465 & 0.738 & 22.6 \\
-    \textbf{Autotuned NAFRestormer} & \textbf{16.99~M} & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
+    \textbf{Original NAFRestormer (60 epochs)} & 8.52~M & -- & 28.73 & 0.7884 & 0.2465 & 0.738 & 22.6 \\
+    \textbf{Autotuned NAFRestormer (60 epochs)} & \textbf{16.99~M} & -- & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
     \bottomrule
     \end{tabular}
+    }
     \end{table*}
 
-    \subsection{\textbf{Quantitative Performance Comparison}}
-    Table~\ref{tab:main_results} compares the evaluation metrics across all implemented pipelins. Standard bicubic interpolation results in an lower PSNR of 23.41~dB, showing that naive interpolation amplifies high-frequency speckle noise. Classical OpenCV denoising (bilateral filtering + bicubic scaling) improves PSNR to 24.89~dB but fails in case of unclear boundary lines and blurred conditions.
+    \subsection{\textbf{Automated Hyperparameter Tuning}}
+    The Optuna tuning report evaluated 24 search-trial slots, with 10 trials completing and 10 being pruned. Stage 2 retrained the top candidates for 20 epochs and selected Trial 7 as the winner. Table~\ref{tab:autotune_final} summarizes the final 60-epoch, 4-flip-TTA comparison against the original configuration. The tuned configuration improves PSNR by 0.34~dB, SSIM by 0.0036, and edge ratio by 0.012, while LPIPS increases by 0.0057. It uses 16.99~M parameters and has 24.8~ms latency for $128\rightarrow256$ restoration.
 
-    Among the implemented architectures, the final autotuned NAFRestormer achieves 29.07~dB PSNR and 0.7920 SSIM under 4-fold flip TTA. It improves over the original 8.52~M-parameter NAFRestormer by 0.34~dB PSNR and 0.0036 SSIM. The ImageNet-pretrained ResNet-50 combined with full attention achieves 27.89~dB PSNR with 49.35~M parameters, while the original NAFRestormer remains the smaller 8.52~M baseline.\\
-    NAFRestormer was trained entirely from scratch on domain images without pre-learned models. On the other hand, the iterative unrolled prior-fusion baseline (UNAFNet-Unroll) achieved 28.23~dB, but its LPIPS significantly score was lower due to perceptual loss and edge retention dropped significantly (0.339), suggesting that the boundary/edge has smoothed due to iterative unrolling.
-
-    \subsection{\textbf{Attention Mechanism Ablation Study}}
-    To identify the suitable attention mechanism for semiconductor inspection images, we performed a systematic ablation across six attention configurations over two existing backbones: ImageNet-pretrained ResNet-50 (with frozen Batch Normalization) and a four-level U-Net ($C=64$). The evaluated variants comprise:
-    \begin{itemize}
-        \item \textbf{A0 (Baseline):} No attention modules.
-        \item \textbf{A1 (Channel Attention):} Squeeze-and-Excitation block with reduction ratio $r=16$.
-        \item \textbf{A2 (Spatial Attention):} $7\times7$ convolution over concatenated spatial max- and average-pooled feature maps.
-        \item \textbf{A3 (Channel + Spatial):} Sequential CBAM block.
-        \item \textbf{A4 (Self-Attention):} Multi-Head Self-Attention with head dimension 32 applied to skip/bottleneck features.
-        \item \textbf{A5 (Combined Attention):} Parallel fusion of channel, spatial, and self-attention.
-    \end{itemize}
-
-
-    Comparison of structural behaviors:
-    \begin{enumerate}
-        \item \textbf{Channel vs. Spatial Attention:} On ResNet-50, Channel Attention yielded a larger quantitative boost (+0.03~dB PSNR, +0.0012 SSIM) over the baseline than Spatial Attention(+0.02~dB PSNR). In single-channel grayscale images, channel attention re-weights distinct multi-scale feature filters that isolate high-frequency speckle from low-frequency silicon substrate.
-        \item \textbf{Gradient Explosion in Spatial Self-Attention:} Placing standard Multi-Head Self-Attention directly within the decoder caused vanishing gradients leading to instability in training the model. For Image-Net, training stalled at epoch 12 due to complete divergence. This is caused due to softmax attention weights multiplied with high magnitude specle noises, leading to Gradient explosion.\\ Our proposed, architecture resolves this issue by computing attention across channel dimensions (MDTA), preventing spatial unboundedness.
-        \item \textbf{Latency Scaling at Larger Dimensions:} When scaling inference resolution from $128\to256$ to $256\to512$, standard self-attention latency increased abruptly, ResNet-50 increased from 20.3~ms to 80.5~ms, and U-Net A5 surged to 155.6~ms, leading to higher inference time. On the other hand, our proposed architecture scales linearly with pixel count.
-    \end{enumerate}
-
-        \subsection{\textbf{NAFRestormer Ablation Configuration}}
-        Table~\ref{tab:naf_ablation} compares the configuration ablations with the proposed 60-epoch model. The short ablations use a fixed $64$-pixel patch schedule and share the same seed; therefore, small differences should be treated cautiously. Removing MDTA or reducing the channel width lowers PSNR. The table reports TTA PSNR separately; SSIM, LPIPS, and edge values for A0--A6 are without TTA, while the proposed-model metrics are the reported 4-flip TTA values.
-
-        \begin{table*}[t]
-        \centering
-        \caption{NAFRestormer Configuration Ablations and Comparison with the Proposed Model.}
-        \label{tab:naf_ablation}
-        \resizebox{\textwidth}{!}{%
-        \begin{tabular}{lccccccc}
-        \toprule
-        Configuration & Parameters & PSNR (no TTA) & PSNR (TTA) & SSIM & LPIPS & Edge Ratio & Latency (ms/image) \\
-        \midrule
-        A0 Baseline & 8.52~M & 27.95 & 28.00 & 0.7611 & 0.2823 & 0.699 & 22.6 \\
-        A1 Encoder depth $-1$ & 8.17~M & 27.88 & 27.93 & 0.7597 & 0.2833 & 0.697 & 19.4 \\
-        A2 Encoder depth $+1$ & 8.87~M & 27.92 & 27.97 & 0.7604 & 0.2837 & 0.698 & 25.6 \\
-        A3 Decoder depth $-1$ & 8.17~M & 27.93 & 27.98 & 0.7606 & 0.2823 & 0.699 & 19.4 \\
-        A4 Decoder depth $+1$ & 8.87~M & 27.92 & 27.97 & 0.7599 & 0.2891 & 0.698 & 26.0 \\
-        A5 Width $C=32$ & 3.82~M & 27.74 & 27.79 & 0.7547 & 0.2983 & 0.689 & 22.8 \\
-        A6 No MDTA attention & 4.89~M & 27.83 & 27.87 & 0.7573 & 0.3082 & 0.694 & \textbf{18.8} \\
-        \midrule
-        \textbf{Original NAFRestormer (60 epochs)} & 8.52~M & -- & 28.73 & 0.7884 & 0.2465 & 0.738 & 22.6 \\
-        \textbf{Autotuned NAFRestormer (60 epochs)} & \textbf{16.99~M} & -- & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
-        \bottomrule
-        \end{tabular}
-        }
-        \end{table*}
-
-        \subsection{\textbf{Automated Hyperparameter Tuning}}
-        The Optuna tuning report evaluated 24 search-trial slots, with 10 trials completing and 10 being pruned. Stage 2 retrained the top candidates for 20 epochs and selected Trial 7 as the winner. Table~\ref{tab:autotune_final} summarizes the final 60-epoch, 4-flip-TTA comparison against the original configuration. The tuned configuration improves PSNR by 0.34~dB, SSIM by 0.0036, and edge ratio by 0.012, while LPIPS increases by 0.0057. It uses 16.99~M parameters and has 24.8~ms latency for $128\rightarrow256$ restoration.
-
-        \begin{table*}[t]
-        \centering
-        \caption{Final Report from the NAFRestormer Automated Tuning Run (60 Epochs, 4-Flip TTA).}
-        \label{tab:autotune_final}
-        \resizebox{\textwidth}{!}{%
-        \begin{tabular}{lcccccc}
-        \toprule
-        Run & Parameters & PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & Edge Ratio $\uparrow$ & Latency (ms/image) $\downarrow$ \\
-        \midrule
-        Original & 8.52~M & 28.73 & 0.7884 & \textbf{0.2465} & 0.738 & \textbf{22.6} \\
-        Trial 7: Auto-tuned & 16.99~M & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
-        Change & +8.47~M & +0.34 & +0.0036 & +0.0057 & +0.012 & +2.2 \\
-        \bottomrule
-        \end{tabular}%
-        }
-        \end{table*}
-
-    \subsection{\textbf{Cluster-Stratified Out-of-Distribution Analysis}}
-    Semiconductor wafers contain heterogeneous topology classes ranging from sparse contact holes to dense bus routing. To quantify domain robustness, Table~\ref{tab:cluster_results} breaks down the validation performance across the four pseudo-structure clusters identified by $K$-Means.
-
-    \begin{table}[t]
+    \begin{table*}[t]
     \centering
-    \caption{Validation Performance Disaggregated Across Pseudo-Structure Topological Clusters.}
-    \label{tab:cluster_results}
-    \resizebox{\columnwidth}{!}{%
-    \begin{tabular}{lccccc}
+    \caption{Final Report from the NAFRestormer Automated Tuning Run (60 Epochs, 4-Flip TTA).}
+    \label{tab:autotune_final}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{lcccccc}
     \toprule
-    Cluster Index & Samples ($N$) & Topology Type & PSNR (dB) & SSIM & LPIPS \\
+    Run & Parameters & PSNR (dB) $\uparrow$ & SSIM $\uparrow$ & LPIPS $\downarrow$ & Edge Ratio $\uparrow$ & Latency (ms/image) $\downarrow$ \\
     \midrule
-    Cluster 0 & 241 & Dense Parallel Metal Lines & 29.29 & 0.7983 & 0.1220 \\
-    Cluster 1 & 198 & Sparse Isolated Contact Arrays & 27.25 & 0.6573 & 0.1827 \\
-    Cluster 2 & 2 & Extreme Outlier Defect Structures & 11.57 & 0.3970 & 0.1157 \\
-    Cluster 3 & 199 & Regular Memory Array Cells & 28.09 & 0.7737 & 0.1255 \\
-    \midrule
-    \multicolumn{3}{l}{\textbf{Inter-Cluster PSNR Spread ($\max - \min$):}} & \textbf{17.71~dB} & -- & -- \\
+    Original & 8.52~M & 28.73 & 0.7884 & \textbf{0.2465} & 0.738 & \textbf{22.6} \\
+    Trial 7: Auto-tuned & 16.99~M & \textbf{29.07} & \textbf{0.7920} & 0.2522 & \textbf{0.750} & 24.8 \\
+    Change & +8.47~M & +0.34 & +0.0036 & +0.0057 & +0.012 & +2.2 \\
     \bottomrule
     \end{tabular}%
     }
-    \end{table}
+    \end{table*}
 
-    \begin{figure}[!t]
-    \centering
-    \includegraphics[width=\columnwidth]{comparison.png}
-    \caption{Restoration results on four validation samples. Columns: noisy low-resolution input (nearest-neighbour $\times2$), restored output with per-image PSNR, ground truth (GT), and absolute error map.}
-    \label{fig:comparison}
-    \end{figure}
+\subsection{\textbf{Cluster-Stratified Out-of-Distribution Analysis}}
+Semiconductor wafers contain heterogeneous topology classes ranging from sparse contact holes to dense bus routing. To quantify domain robustness, Table~\ref{tab:cluster_results} breaks down the validation performance across the four pseudo-structure clusters identified by $K$-Means.
 
-    \begin{figure}[!t]
-    \centering
-    \includegraphics[width=\textwidth]{output.png}
-    \caption{Evaluation Metrics of Proposed Architecture}
-    \label{fig:output}
-    \end{figure}
+\begin{table}[t]
+\centering
+\caption{Validation Performance Disaggregated Across Pseudo-Structure Topological Clusters.}
+\label{tab:cluster_results}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+Cluster Index & Samples ($N$) & Topology Type & PSNR (dB) & SSIM & LPIPS \\
+\midrule
+Cluster 0 & 241 & Dense Parallel Metal Lines & 29.29 & 0.7983 & 0.1220 \\
+Cluster 1 & 198 & Sparse Isolated Contact Arrays & 27.25 & 0.6573 & 0.1827 \\
+Cluster 2 & 2 & Extreme Outlier Defect Structures & 11.57 & 0.3970 & 0.1157 \\
+Cluster 3 & 199 & Regular Memory Array Cells & 28.09 & 0.7737 & 0.1255 \\
+\midrule
+\multicolumn{3}{l}{\textbf{Inter-Cluster PSNR Spread ($\max - \min$):}} & \textbf{17.71~dB} & -- & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
 
-    \begin{figure}[!t]
-    \centering
-    \includegraphics[width=\columnwidth]{comparison2.png}
-    \caption{Qualitative comparison of ResNet-50 baseline and combined-attention restorations.}
-    \label{fig:comparison2}
-    \end{figure}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{comparison.png}
+\caption{Restoration results on four validation samples. Columns: noisy low-resolution input (nearest-neighbour $\times2$), restored output with per-image PSNR, ground truth (GT), and absolute error map.}
+\label{fig:comparison}
+\end{figure}
 
-    The observation illustrate substantial domain variance:
-    \begin{itemize}
-        \item Regular structures (Clusters 0 and 3) exhibit very good restoration performance(PSNR 29.29db \& 28.09db), as periodic features are captured strongly by attention-guided reconstruction.
-        \item Cluster 1 exhibits moderate degradation(PSNR 27.25db) due to high local contrast(Structural Similarity) between isolated contact points and empty silicon fields.
-        \item Cluster 2 represents an extreme structural anomaly(PSNR 11.57db \& SSIM 0.3970), corresponding to severe wafer defects (out of distribution noises) where nominal structural priors fail completely.
-    \end{itemize}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\textwidth]{output.png}
+\caption{Evaluation Metrics of Proposed Architecture}
+\label{fig:output}
+\end{figure}
 
-    \subsection{\textbf{Discussion and Limitations}}
-    \textbf{Parameter and Computational Efficiency:} The 49.35~M-parameter ResNet-50 combined-attention model achieves 27.89~dB PSNR and depends on pre-trained ImageNet weights. The original NAFRestormer provides a smaller 8.52~M-parameter baseline at 28.73~dB, whereas the autotuned NAFRestormer uses 16.99~M parameters and reaches 29.07~dB.\\
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{comparison2.png}
+\caption{Qualitative comparison of ResNet-50 baseline and combined-attention restorations.}
+\label{fig:comparison2}
+\end{figure}
 
-    \textbf{Inference Throughput:} The original NAFRestormer processes a $128\times128$ image in 22.6~ms, while the autotuned model requires 24.8~ms for the same restoration on a Tesla T4 GPU. The four-flip TTA evaluation remains suitable for accuracy-focused deployment.
+The observation illustrate substantial domain variance:
+\begin{itemize}
+    \item Regular structures (Clusters 0 and 3) exhibit very good restoration performance(PSNR 29.29db \& 28.09db), as periodic features are captured strongly by attention-guided reconstruction.
+    \item Cluster 1 exhibits moderate degradation(PSNR 27.25db) due to high local contrast(Structural Similarity) between isolated contact points and empty silicon fields.
+    \item Cluster 2 represents an extreme structural anomaly(PSNR 11.57db \& SSIM 0.3970), corresponding to severe wafer defects (out of distribution noises) where nominal structural priors fail completely.
+\end{itemize}
+\subsection{\textbf{Discussion and Limitations}}
+\textbf{Parameter and Computational Efficiency:} The 49.35~M-parameter ResNet-50 combined-attention model achieves 27.89~dB PSNR and depends on pre-trained ImageNet weights. The original NAFRestormer provides a smaller 8.52~M-parameter baseline at 28.73~dB, whereas the autotuned NAFRestormer uses 16.99~M parameters and reaches 29.07~dB.
+\textbf{Inference Throughput:} The original NAFRestormer processes a $128\times128$ image in 22.6~ms, while the autotuned model requires 24.8~ms for the same restoration on a Tesla T4 GPU. The four-flip TTA evaluation remains suitable for accuracy-focused deployment.
 
-    \textbf{Identified Limitations:}
-    \begin{enumerate}
-        \item \textbf{Inability to handle extreme outliers:} As observed in Cluster 2, an extreme anomalous defects can lead to network under-performance.
-        \item \textbf{Grayscale Restriction:} The architecture is currently optimized for single-channel images. Deploying on multi-wavelength spectroscopic inspection tools will require expanding input channel projections.
-    \end{enumerate}
+\textbf{Identified Limitations:}
+\begin{enumerate}
+    \item{Inability to handle extreme outliers:} As observed in Cluster 2, an extreme anomalous defects can lead to network under-performance.
+    \item{Grayscale Restriction:} The architecture is currently optimized for single-channel images. Deploying on multi-wavelength spectroscopic inspection tools will require expanding input channel projections.
+\end{enumerate}
 
-    \section{\textbf{Conclusion and Future Work}}
-    \label{sec:conclusion}
-    We built a  deep learning restoration pipeline that addresses the quality-compute tradeoff for semiconductor inspection images affected by compound speckle noise and resolution loss. The proposed NAFRestormer combines Nonlinear Activation-Free blocks with global transposed attention. The final Optuna-selected configuration reaches 29.07~dB PSNR, 0.7920 SSIM, 0.2522 LPIPS, and a 0.750 edge-retention ratio with 16.99~M parameters. 
-    Future enhancement to our model will include \begin{enumerate}
-        \item Developing an edge engine that enables real-time image quality restoration in semiconductor fabrication units by \textbf{direct integration of our proposed architecture} with downstream automated defect classification networks. 
-        \item \textbf{INT8 quantization} and \textbf{TensorRT compilation} to reduce single-image latency, enhancing efficient real-time image restoration.
-        \item \textbf{Diffusion-based conditional generative priors} for outlier defect topologies.
-    \end{enumerate}  
+\section{\textbf{Conclusion and Future Work}}
+\label{sec:conclusion}
+We built a  deep learning restoration pipeline that addresses the quality-compute tradeoff for semiconductor inspection images affected by compound speckle noise and resolution loss. The proposed NAFRestormer combines Nonlinear Activation-Free blocks with global transposed attention. The final Optuna-selected configuration reaches 29.07~dB PSNR, 0.7920 SSIM, 0.2522 LPIPS, and a 0.750 edge-retention ratio with 16.99~M parameters. 
+Future enhancement to our model will include \begin{enumerate}
+    \item Developing an edge engine that enables real-time image quality restoration in semiconductor fabrication units by \textbf{direct integration of our proposed architecture} with downstream automated defect classification networks. 
+    \item \textbf{INT8 quantization} and \textbf{TensorRT compilation} to reduce single-image latency, enhancing efficient real-time image restoration.
+    \item \textbf{Diffusion-based conditional generative priors} for outlier defect topologies.
+\end{enumerate}  
 
-    \begin{thebibliography}{9}
+\begin{thebibliography}{9}
 
-    \bibitem{chen2022simple}
-    L. Chen, X. Chu, X. Zhang, and J. Sun, ``Simple baselines for image restoration,''
-    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022
+\bibitem{wsts2026}
+World Semiconductor Trade Statistics, ``Global semiconductor market grows 26\% in 2025 to \$796 billion,'' Press Release, Mar. 2026. [Online]. Available: https://www.wsts.org
 
-    \bibitem{zamir2022restormer}
-    S. W. Zamir, A. Arora, S. Khan, M. Hayat, F. S. Khan, and M.-H. Yang, ``Restormer: Efficient transformer for high-resolution image restoration,''
-    in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022
+\bibitem{mordor2026}
+Mordor Intelligence, ``Semiconductor wafer vision inspection systems market size and share,'' 2026. [Online]. Available: https://www.mordorintelligence.com/industry-reports/semiconductor-wafer-vision-inspection-systems-market
 
-    \bibitem{zhang2018image}
-    Y. Zhang, K. Li, K. Li, L. Wang, B. Zhong, and Y. Fu, ``Image super-resolution using very deep residual channel attention networks,''
-    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
+\bibitem{chen2022simple}
+L. Chen, X. Chu, X. Zhang, and J. Sun, ``Simple baselines for image restoration,''
+in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022
+\bibitem{zamir2022restormer}
+S. W. Zamir, A. Arora, S. Khan, M. Hayat, F. S. Khan, and M.-H. Yang, ``Restormer: Efficient transformer for high-resolution image restoration,''
+in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022\\
+\\
+\\
+\\
+\\
+\\
+\\
+\\
+\\
+\\
+\\
+\\
+\bibitem{ronneberger2015u}
+O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,''
+in \emph{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2015
 
-    \bibitem{woo2018cbam}
-    S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,''
-    in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
+\bibitem{woo2018cbam}
+S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,''
+in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
 
-    \bibitem{ronneberger2015u}
-    O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,''
-    in \emph{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2015
+\bibitem{zhang2018image}
+Y. Zhang, K. Li, K. Li, L. Wang, B. Zhong, and Y. Fu, ``Image super-resolution using very deep residual channel attention networks,''
+in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
 
-    \bibitem{sampledataset}
-    KLA Corporation, ``Semiconductor inspection image restoration and super-resolution dataset,''
-    in \emph{KLA Image Data Challenge}, 2026. [Online]. Available: \url{https://www.kaggle.com/datasets/atharshsu/kla-image-data}.
+\bibitem{sampledataset}
+KLA Corporation, ``Semiconductor inspection image restoration and super-resolution dataset,''
+in \emph{KLA Image Data Challenge}, 2026. [Online]. Available: \url{https://www.kaggle.com/datasets/atharshsu/kla-image-data}.
 
-    \end{thebibliography}
+\end{thebibliography}
 
-    \end{document}
+\end{document}
