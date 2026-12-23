@@ -28,28 +28,105 @@ super-resolution, NAFNet, Restormer, edge preservation.
 \end{IEEEkeywords}
 
 \section{\textbf{Introduction}}
-\IEEEPARstart{G}{lobal} semiconductor sales reached USD 795.6 billion in 2025, up 26.2\% from 2024, and are projected to approach USD 1 trillion in 2026 \cite{wsts2026}. Sustaining this output depends on inline optical and electron-beam inspection, which now makes up roughly two-thirds of the wafer vision-inspection market \cite{mordor2026}. These tools detect line-edge roughness, pattern bridges, and micron-level defects, and their reliability hinges on edge sharpness and signal-to-noise ratio. As features shrink to a few nanometers, restoring degraded images before defect analysis becomes essential to catching faults before wafers are scrapped.
+\IEEEPARstart{G}{lobal} semiconductor sales reached USD 795.6 billion 
+in 2025, up 26.2\% from 2024, and are projected to approach USD 1 
+trillion in 2026 \cite{wsts2026}. With the growing demand for 
+semiconductor devices and the continuous miniaturization of integrated 
+circuits, ensuring manufacturing quality and improving production 
+yield have become increasingly important. Inline optical and 
+electron-beam inspection systems, accounting for approximately 
+two-thirds of the semiconductor wafer vision-inspection market 
+\cite{mordor2026}, play a crucial role in identifying manufacturing 
+defects. The reliability of these systems largely depends on the 
+quality of the acquired images, particularly their edge sharpness, 
+spatial resolution, and signal-to-noise ratio. As semiconductor 
+feature sizes shrink to the nanometer scale, even minor image 
+degradations can obscure critical structural details, making the 
+identification of line-edge roughness, pattern bridges, and other 
+dimensional defects increasingly challenging.
 
-Restoration is hard because inline inspection must balance throughput, accuracy, and speed. Fast acquisition downsamples images and adds noise, and classical filtering can erase useful edges or pass corrupted inputs downstream. Two degradations dominate. Speckle and detector noise push intensities outside $[0.0,1.0]$: the KLA training inputs span $-0.220$ to $2.158$, with $2.81\%$ of pixels out of range, so clamping discards sensor signal. Meanwhile, $2\times$ downsampling removes high-frequency critical-dimension detail that interpolation cannot recover, and separate denoising and super-resolution stages preserve it poorly. Deep residual models have advanced both tasks, but compound degradation remains difficult for networks that meet out-of-range speckle. NAFNet simplifies restoration through channel attention and gating \cite{chen2022simple}, and Restormer achieves linear-complexity cross-channel attention with MDTA and GDFN \cite{zamir2022restormer}. U-Net-style encoder--decoder backbones supply the multi-scale structure most restoration networks build on \cite{ronneberger2015u}, while CBAM shows how channel and spatial attention can be combined to refine features \cite{woo2018cbam}. Spatial self-attention, however, scales quadratically and becomes unstable under high-magnitude noise. We therefore solve both degradations jointly with NAFRestormer, an end-to-end network mapping degraded $128\times128$ inputs to clean $256\times256$ outputs within inline speed limits. It combines NAF blocks for local restoration with MDTA and GDFN for global structure, and reconstructs through an MDTA-guided PixelShuffle head. We evaluate on the KLA benchmark of 3{,}200 training pairs (2{,}720 train, 480 validation, drawn from four structural clusters) and 400 unlabeled test images, comparing against attention ablations on ResNet-50 and U-Net backbones and against the unrolled UNAFNet-Unroll.
+However, acquiring high-quality semiconductor inspection images 
+involves an inherent trade-off between imaging quality and inspection 
+throughput. Faster acquisition can result in noisy and low-resolution 
+images, adversely affecting subsequent defect analysis. In particular, 
+semiconductor inspection images considered in this work suffer from 
+two major degradations: high-amplitude speckle noise and spatial 
+resolution reduction. An empirical analysis of the KLA semiconductor 
+benchmark reveals that degraded input intensities range from 
+$-0.220$ to $2.157$, with approximately $2.81\%$ of pixels lying 
+outside the nominal intensity range of $[0,1]$. Conventional intensity 
+clamping may discard useful structural information, while $2\times$ 
+spatial downsampling removes high-frequency details that cannot be 
+adequately recovered through interpolation. Furthermore, conventional 
+denoising techniques may suppress fine edges, whereas super-resolution 
+techniques may amplify residual noise. These challenges motivate the 
+development of a unified restoration framework that simultaneously 
+addresses noise suppression and resolution enhancement while 
+preserving structural details.
 
-\noindent\textbf{Key Contributions:}
-\begin{enumerate}
-\item An end-to-end Optuna-tuned NAFRestormer for compound semiconductor degradations, combining NAFNet efficiency with Restormer-style cross-channel attention and achieving 29.07~dB PSNR and 0.7920 SSIM.
-\item A cluster-stratified evaluation using $K$-Means ($K=4$) that measures domain shift across wafer topologies and out-of-distribution generalization.
-\item An attention ablation on two backbones showing the stability and efficiency advantages of transposed channel attention over spatial self-attention on noisy images.
-\end{enumerate}
+Recent deep learning-based restoration approaches have demonstrated 
+promising performance in image denoising and super-resolution. 
+NAFNet employs lightweight gating mechanisms and simplified channel 
+attention for efficient image restoration \cite{chen2022simple}, 
+whereas Restormer captures global feature dependencies through 
+Multi-Dconv Head Transposed Attention (MDTA) and Gated-Dconv 
+Feed-Forward Networks (GDFN) \cite{zamir2022restormer}. While 
+U-Net-style architectures facilitate multi-scale feature reconstruction 
+\cite{ronneberger2015u}, attention mechanisms further improve feature 
+refinement \cite{woo2018cbam}. However, conventional spatial 
+self-attention exhibits quadratic computational complexity, limiting 
+its suitability for throughput-sensitive inspection systems. 
+Therefore, combining efficient local feature extraction with global 
+structural modeling is desirable for semiconductor image restoration.
+
+Motivated by these observations, this work proposes NAFRestormer, 
+an end-to-end framework for joint denoising and $2\times$ 
+super-resolution of semiconductor inspection images. The proposed 
+framework combines lightweight NAF blocks with MDTA and GDFN within 
+a hierarchical encoder--decoder architecture to capture local and 
+global structural information. A PixelShuffle-based upsampling 
+mechanism, together with skip connections and a global residual 
+pathway, facilitates high-resolution image reconstruction. 
+Furthermore, a composite objective function incorporating 
+Charbonnier, SSIM, Sobel edge, and FFT losses is employed to 
+preserve spatial and frequency-domain characteristics. The proposed 
+framework is evaluated on the KLA semiconductor benchmark 
+\cite{sampledataset} through comparative experiments, ablation 
+studies, and cluster-wise performance analysis. {The major contributions of this work are as follows:}
+
+\begin{itemize}
+
+\item An end-to-end hybrid framework, termed NAFRestormer, 
+is proposed for joint denoising and $2\times$ super-resolution, 
+combining the computational efficiency of NAFNet with the global 
+feature modeling capabilities of Restormer.
+
+\item A composite objective function incorporating pixel-level, 
+structural, edge, and frequency-domain losses, together with 
+progressive edge-loss weighting, is employed to preserve fine 
+structural details during image restoration.
+
+\item A comprehensive evaluation involving comparative experiments, 
+attention mechanism ablations, cluster-stratified analysis, and 
+automated hyperparameter optimization demonstrates the effectiveness 
+of the proposed framework in balancing restoration quality and 
+computational efficiency.
+
+\end{itemize}
+\ifCLASSOPTIONcaptionsoff
+  \newpage
+\fi
 
 \section{\textbf{Related Works}}
 \label{sec:related}
-\subsection{\textbf{Deep Learning for Image Denoising and Super-Resolution}}
-Super-resolution and image denoising have mostly been considered as separate inverse problems. \cite{zhang2018image} Zhang et al. proposed deep mapping from bicubic-interpolated inputs to high-resolution targets, and later work added deep residual learning (VDSR, EDSR) and residual channel attention (RCAN). Denoising networks followed a similar path from DnCNN to multi-stage designs such as MPRNet. Tackling both the problems is challenging as standard super-resolution networks works well for clean, bicubically downsampled inputs and underperforms when they meet out-of-range speckle noise.
 
-\subsection{\textbf{Nonlinear Activation-Free Networks (NAFNet)}}
-Non-linear activation functions (e.g., ReLU, GELU) and heavy attention mechanisms often require higher compute power. It was shown by \cite{chen2022simple} Chen et al. that these can be removed from low level vision networks without impacting the accuracy. NAFNet replaces the havy activation functions with simple Gates and uses a simplified attention channel. This helps in denoising at a much lower compute power, but struggles to capture patterns that span distant region, like in a semiconductor image.
+Deep learning has become central to microscopic and semiconductor inspection, where balancing acquisition throughput against nanometer-scale resolution directly governs defect visibility. In scanning electron microscopy (SEM), de Haan \textit{et al.}~\cite{dehaan2019resolution} used generative adversarial networks trained on co-registered image pairs to recover unresolved structures and high-frequency spectra while accelerating scans and mitigating electron-induced sample damage. Focusing directly on semiconductor wafer inspection, Ito \textit{et al.}~\cite{ito2023super} proposed a pattern-adaptive pixelwise weighted loss that emphasizes sharp circuit edges over uniform backgrounds, more than doubling SEM throughput without sacrificing metrology accuracy. These studies underscore that semiconductor restoration demands explicit preservation of fine edge geometry and high-frequency structure rather than generic pixel-averaging fidelity.
 
-\subsection{\textbf{Vision Transformers and Restormer}}
-Vision Transformers address the location span limit. Zamir et al.\cite{zamir2022restormer} proposed Restormer, whose Multi-Dconv Head Transposed Attention (MDTA) computes cross-covariance across channels instead of spatial positions. This gives linear complexity $\mathcal{O}(C^2 HW)$ rather than the $\mathcal{O}((HW)^2)$ of classical spatial self-attention. Combining with Gated-Dconv Feed-Forward Networks (GDFN) it captures global structure. Using full Restormer blocks across the network requires heavier computation, which does not suit for our case where processing speed should be less.\\
-Table~\ref{tab:related_summary} compares our proposed architecture against these architectures: MDTA is used in the bottleneck and the upsampling stage, with lightweight Non-Linear Activation blocks used in other stages.
+In parallel, general convolutional neural networks (CNNs) advanced denoising and super-resolution primarily as separate inverse problems. DnCNN~\cite{zhang2017beyond} introduced residual learning to predict noise residuals rather than clean images, stabilizing deep Gaussian denoising, while CBDNet~\cite{guo2019toward} addressed complex real-world noise through signal-dependent noise modeling, an explicit noise-estimation subnetwork, and asymmetric loss. For super-resolution, ESPCN~\cite{shi2016real} replaced costly pre-upsampling with learnable sub-pixel convolution (PixelShuffle), EDSR~\cite{lim2017enhanced} removed batch normalization to preserve feature range flexibility across deep residual stacks, and RCAN~\cite{zhang2018image} integrated channel attention within residual-in-residual structures to prioritize high-frequency details. However, treating denoising and super-resolution independently, often under clean bicubic or stationary Gaussian assumptions, proves ineffective for degraded wafer imagery, where sequential processing either over-smooths fine defect boundaries during denoising or amplifies residual speckle noise during upscaling.
+
+To handle realistic compound degradations, SRMD~\cite{zhang2018learning} conditioned a unified CNN on stretched blur and noise maps, while BSRGAN~\cite{zhang2021designing} trained blind super-resolvers via randomly shuffled blur, downsampling, and noise pipelines. Concurrently, restoration backbones evolved from lightweight convolutional refinement, exemplified by sequential channel and spatial attention in CBAM~\cite{woo2018cbam}, toward long-range modeling essential for repetitive circuit patterns. SwinIR~\cite{liang2021swinir} leveraged shifted-window self-attention to surpass CNNs, yet windowing limits full-image context and adds computational overhead. Addressing efficiency, NAFNet~\cite{chen2022simple} replaced nonlinear activations with SimpleGate and simplified channel attention for fast local restoration, though without global interaction. Conversely, Restormer~\cite{zamir2022restormer} achieved linear spatial complexity through Multi-Dconv Head Transposed Attention (MDTA) and Gated-Dconv Feed-Forward Networks (GDFN), while MambaIR~\cite{guo2024mambair} introduced linear-time visual state-space blocks. Still, deploying heavy global blocks across all scales incurs substantial latency, exposing a persistent accuracy--complexity trade-off.
+
+Collectively, existing works reveal a critical gap for inline semiconductor inspection: domain-specific SEM approaches rarely tackle severe multiplicative speckle coupled with resolution loss, whereas general restoration networks either lack global structural modeling or impose excessive computational overhead. Motivated by these limitations, our proposed NAFRestormer performs joint denoising and $2\times$ super-resolution within a unified encoder--decoder design. As summarized in Table~\ref{tab:related_summary}, it pairs lightweight NAF blocks across encoder--decoder stages for efficient local extraction with Restormer's MDTA and GDFN modules strategically placed in the bottleneck and PixelShuffle upsampling head, complemented by edge- and frequency-aware supervision to preserve fine semiconductor geometries at practical inference speeds.
 
 \begin{table}[t]
 \centering
@@ -60,15 +137,16 @@ Table~\ref{tab:related_summary} compares our proposed architecture against these
 \toprule
 Architecture & Attention Domain & Complexity & Joint SR+DN & Parameters \\
 \midrule
-RCAN & Channel (SE) & $\mathcal{O}(HW)$ & No (SR only) & 15.6~M \\
-CBAM & Channel + Spatial & $\mathcal{O}(HW)$ & Modular & Variable \\
-Restormer & Transposed Channel & $\mathcal{O}(C^2HW)$ & Deblur/DN & 26.1~M \\
-NAFNet & Simplified Channel & $\mathcal{O}(HW)$ & Deblur/DN & 17.1~M \\
+RCAN~\cite{zhang2018image} & Channel (SE) & $\mathcal{O}(HW)$ & No (SR only) & 15.6~M \\
+CBAM~\cite{woo2018cbam} & Channel + Spatial & $\mathcal{O}(HW)$ & Modular & Variable \\
+Restormer~\cite{zamir2022restormer} & Transposed Channel & $\mathcal{O}(C^2HW)$ & Deblur/DN & 26.1~M \\
+NAFNet~\cite{chen2022simple} & Simplified Channel & $\mathcal{O}(HW)$ & Deblur/DN & 17.1~M \\
 \textbf{Proposed} & \textbf{Hybrid NAF+MDTA} & \textbf{Linear} & \textbf{Yes ($2\times$ SR+DN)} & \textbf{8.52~M} \\
 \bottomrule
 \end{tabular}%
 }
 \end{table}
+
 
 \section{\textbf{Proposed Methodology}}
 \label{sec:method}
@@ -394,7 +472,7 @@ Future enhancement to our model will include \begin{enumerate}
     \item \textbf{Diffusion-based conditional generative priors} for outlier defect topologies.
 \end{enumerate}  
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 
 \bibitem{wsts2026}
 World Semiconductor Trade Statistics, ``Global semiconductor market grows 26\% in 2025 to \$796 billion,'' Press Release, Mar. 2026. [Online]. Available: https://www.wsts.org
@@ -403,38 +481,54 @@ World Semiconductor Trade Statistics, ``Global semiconductor market grows 26\% i
 Mordor Intelligence, ``Semiconductor wafer vision inspection systems market size and share,'' 2026. [Online]. Available: https://www.mordorintelligence.com/industry-reports/semiconductor-wafer-vision-inspection-systems-market
 
 \bibitem{chen2022simple}
-L. Chen, X. Chu, X. Zhang, and J. Sun, ``Simple baselines for image restoration,''
-in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022
+L. Chen, X. Chu, X. Zhang, and J. Sun, ``Simple baselines for image restoration,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022, pp. 17--33.
+
 \bibitem{zamir2022restormer}
-S. W. Zamir, A. Arora, S. Khan, M. Hayat, F. S. Khan, and M.-H. Yang, ``Restormer: Efficient transformer for high-resolution image restoration,''
-in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022\\
-\\
-\\
-\\
-\\
-\\
-\\
-\\
-\\
-\\
-\\
-\\
+S. W. Zamir, A. Arora, S. Khan, M. Hayat, F. S. Khan, and M.-H. Yang, ``Restormer: Efficient transformer for high-resolution image restoration,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2022, pp. 5728--5739.
+
 \bibitem{ronneberger2015u}
-O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,''
-in \emph{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2015
+O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,'' in \emph{Proc. Med. Image Comput. Comput.-Assist. Interv. (MICCAI)}, 2015, pp. 234--241.
 
 \bibitem{woo2018cbam}
-S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,''
-in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
-
-\bibitem{zhang2018image}
-Y. Zhang, K. Li, K. Li, L. Wang, B. Zhong, and Y. Fu, ``Image super-resolution using very deep residual channel attention networks,''
-in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018
+S. Woo, J. Park, J.-Y. Lee, and I. S. Kweon, ``CBAM: Convolutional block attention module,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp. 3--19.
 
 \bibitem{sampledataset}
-KLA Corporation, ``Semiconductor inspection image restoration and super-resolution dataset,''
-in \emph{KLA Image Data Challenge}, 2026. [Online]. Available: \url{https://www.kaggle.com/datasets/atharshsu/kla-image-data}.
+KLA Corporation, ``Semiconductor inspection image restoration and super-resolution dataset,'' in \emph{KLA Image Data Challenge}, 2026. [Online]. Available: \url{https://www.kaggle.com/datasets/atharshsu/kla-image-data}
+
+\bibitem{dehaan2019resolution}
+K. de Haan, Z. S. Ballard, Y. Rivenson, Y. Wu, and A. Ozcan, ``Resolution enhancement in scanning electron microscopy using deep learning,'' \emph{Sci. Rep.}, vol. 9, no. 1, Art. no. 12050, Dec. 2019.
+
+\bibitem{ito2023super}
+A. Ito, A. Miyamoto, N. Kondo, and M. Harada, ``Super-resolution method for SEM images based on pixelwise weighted loss function,'' \emph{Microscopy}, vol. 72, no. 5, pp. 408--417, Oct. 2023.
+
+\bibitem{zhang2017beyond}
+K. Zhang, W. Zuo, Y. Chen, D. Meng, and L. Zhang, ``Beyond a Gaussian denoiser: Residual learning of deep CNN for image denoising,'' \emph{IEEE Trans. Image Process.}, vol. 26, no. 7, pp. 3142--3155, Jul. 2017.
+
+\bibitem{guo2019toward}
+S. Guo, Z. Yan, K. Zhang, W. Zuo, and L. Zhang, ``Toward convolutional blind denoising of real photographs,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2019, pp. 1712--1722.
+
+\bibitem{shi2016real}
+W. Shi, J. Caballero, F. Husz\'{a}r, J. Totz, A. P. Aitken, R. Bishop, D. Rueckert, and Z. Wang, ``Real-time single image and video super-resolution using an efficient sub-pixel convolutional neural network,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 1874--1883.
+
+\bibitem{lim2017enhanced}
+B. Lim, S. Son, H. Kim, S. Nah, and K. M. Lee, ``Enhanced deep residual networks for single image super-resolution,'' in \emph{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. Workshops (CVPRW)}, 2017, pp. 1132--1140.
+
+\bibitem{zhang2018image}
+Y. Zhang, K. Li, K. Li, L. Wang, B. Zhong, and Y. Fu, ``Image super-resolution using very deep residual channel attention networks,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2018, pp. 286--301.
+
+\bibitem{zhang2018learning}
+K. Zhang, W. Zuo, and L. Zhang, ``Learning a single convolutional super-resolution network for multiple degradations,'' in \emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2018, pp. 3262--3271.
+
+\bibitem{zhang2021designing}
+K. Zhang, J. Liang, L. Van Gool, and R. Timofte, ``Designing a practical degradation model for deep blind image super-resolution,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. (ICCV)}, 2021, pp. 4771--4780.
+
+\bibitem{liang2021swinir}
+J. Liang, J. Cao, G. Sun, K. Zhang, L. Van Gool, and R. Timofte, ``SwinIR: Image restoration using Swin Transformer,'' in \emph{Proc. IEEE/CVF Int. Conf. Comput. Vis. Workshops (ICCVW)}, 2021, pp. 1833--1844.
+
+\bibitem{guo2024mambair}
+H. Guo, J. Li, T. Dai, Z. Ouyang, X. Ren, and S.-T. Xia, ``MambaIR: A simple baseline for image restoration with state-space model,'' in \emph{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2024, pp. 222--241.
 
 \end{thebibliography}
+
 
 \end{document}
